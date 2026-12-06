@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.routes import dashboard, drafts, people, pipeline, profile
 
 app = FastAPI(title="Proofr Outreach API")
 
@@ -11,6 +12,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(profile.router)
+app.include_router(people.router)
+app.include_router(drafts.router)
+app.include_router(pipeline.router)
+app.include_router(dashboard.router)
 
 
 # UptimeRobot pings this every 5 minutes so the free Render server never falls asleep.

@@ -11,6 +11,9 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "httpx>=0.28",
     "dnspython>=2.7",
+    "pyjwt[crypto]>=2.10",
+    "pypdf>=5",
+    "python-multipart>=0.0.20",
 ]
 
 [build-system]

@@ -6,6 +6,7 @@ class Settings(BaseSettings):
 
     database_url: str = ""
     frontend_url: str = "http://localhost:5173"
+    supabase_url: str = ""
 
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
@@ -14,6 +15,10 @@ class Settings(BaseSettings):
 
     firecrawl_api_key: str = ""
     email_verifier_api_key: str = ""
+
+    # Demo sender: a Gmail account with an app password. Demo emails only ever go to the signed-in user.
+    smtp_user: str = ""
+    smtp_app_password: str = ""
 
 
 settings = Settings()

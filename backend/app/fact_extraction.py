@@ -31,6 +31,17 @@ ENTITY_INSERT_SQL = {
     "skill": "insert into skills (name, slug) values (:name, :slug) on conflict (slug) do nothing",
 }
 ENTITY_TABLES = {"organization": "organizations", "institution": "institutions", "skill": "skills"}
+# Short names people often type for Indian schools. The three named IIITs come first,
+# because their full names differ from the other IIITs.
+SHORT_SCHOOL_NAMES = {
+    "IIIT Hyderabad": "International Institute of Information Technology Hyderabad",
+    "IIIT Bangalore": "International Institute of Information Technology Bangalore",
+    "IIIT Delhi": "Indraprastha Institute of Information Technology Delhi",
+    "IIIT": "Indian Institute of Information Technology",
+    "IIT": "Indian Institute of Technology",
+    "IIM": "Indian Institute of Management",
+    "NIT": "National Institute of Technology",
+}
 
 
 def squash_whitespace(value: str) -> str:
@@ -60,8 +71,17 @@ def extract_facts(person_description: str, source_text: str) -> dict:
     }
 
 
+def expand_short_school_names(name: str) -> str:
+    """'IIT Delhi' -> 'Indian Institute of Technology Delhi', the name the founder data uses."""
+    for short_name, full_name in SHORT_SCHOOL_NAMES.items():
+        name = re.sub(rf"^{short_name}\b", full_name, name.strip(), flags=re.IGNORECASE)
+    return name
+
+
 def find_or_create_entity(db, entity_type: str, name: str) -> int:
     """Returns the id of a school, company or skill, creating it the first time we see it."""
+    if entity_type == "institution":
+        name = expand_short_school_names(name)
     normalised = make_slug(name)
     entity_id = db.execute(
         text("select entity_id from entity_aliases where entity_type = :type and alias_normalised = :normalised"),
