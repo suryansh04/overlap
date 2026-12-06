@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matching and Email Writing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday explainer, plain simple English for one builder
+   IDEA the app's own screens: a ranked People table and a draft editor with evidence beside it
+   PICTURE part 1 a live ranked list that re-sorts as you switch your facts on and off; part 2 a draft whose sentences light up their source
+   COLOUR white ground, cobalt #1238ff leads, sky gradient band at top, amber #ffb020 marks shared facts; night #070c22
+   TYPE Instrument Serif for titles (the Times look the app will use) + Inter for text
+   LAYOUT laptop: controls left, picture right in each part; phone: title, picture, controls stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070c22);--ink:light-dark(#0c1330,#e8ecff);--soft:light-dark(#5a6386,#9aa3c7);--line:light-dark(#e3e7f5,#1c2550);--panel:light-dark(#f5f7ff,#0d1433);--blue:light-dark(#1238ff,#6f8bff);--blueSoft:light-dark(#e6ebff,#16205a);--amber:light-dark(#ffe2a6,#4a3a10);--amberInk:light-dark(#7a4b00,#ffd27a);--ok:light-dark(#0b8a52,#4fd59a);--bad:light-dark(#c62a2a,#ff7a7a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Instrument Serif",Times,serif;font-weight:400;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,5.4vw,60px)}
+h2{font-size:clamp(30px,3.6vw,44px);margin-bottom:10px}
+h3{font-size:26px;margin-bottom:8px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.sky{background:linear-gradient(180deg,light-dark(#2f63ff,#0b1a5e) 0%,light-dark(#7fa6ff,#1b2f86) 60%,light-dark(#dfe8ff,#070c22) 100%);color:#fff;position:relative;overflow:hidden}
+.sky::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.35) 1px,transparent 1.4px);background-size:6px 6px;mask-image:linear-gradient(180deg,transparent 30%,#000 100%);pointer-events:none}
+.sky .wrap{position:relative;z-index:1}
+.sky p{color:#fff;font-size:18px;opacity:.95}
+.lead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end}
+.tldr{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:18px 20px;backdrop-filter:blur(4px)}
+.tldr b{display:block;margin-bottom:6px}
+.tldr ol{margin:0;padding-left:20px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;flex-wrap:wrap;padding:10px max(5vw,16px)}
+nav a{color:var(--ink);text-decoration:none;font-weight:500;padding:8px 14px;border-radius:999px}
+nav a:hover,nav a:focus-visible{background:var(--blueSoft);outline:none}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:28px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.note{color:var(--soft);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.chip{font:500 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--soft);cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+.chip:focus-visible,.btn:focus-visible{outline:3px solid var(--amberInk);outline-offset:2px}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--blue);background:var(--bg);color:var(--blue);cursor:pointer}
+.btn.on{background:var(--blue);color:#fff}
+.rank{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) 64px;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;transition:transform .35s ease}
+.pos{font:400 28px "Instrument Serif",serif;color:var(--soft);text-align:center}
+.who b{font-weight:600}
+.who small{display:block;color:var(--soft);font-size:14px}
+.reasons{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:13px;padding:2px 9px;border-radius:999px;background:var(--amber);color:var(--amberInk);white-space:nowrap}
+.tag.plain{background:var(--blueSoft);color:var(--blue)}
+.meter{height:6px;border-radius:6px;background:var(--line);margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--blue);border-radius:6px;transition:width .35s ease}
+.score{font:400 34px "Instrument Serif",serif;text-align:right;white-space:nowrap}
+.score small{font:13px Inter,sans-serif;color:var(--soft);display:block}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--soft);font-size:14px}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.barcell{width:30%}
+.bar{height:10px;border-radius:5px;background:var(--blue)}
+.scroll{overflow-x:auto}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:18px}
+.rules .card p{margin:0}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0 28px;counter-reset:s}
+.st{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 14px 14px}
+.st b{display:block;margin-bottom:4px}
+.st span{font-size:14px;color:var(--soft)}
+.st .ic{width:36px;height:36px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;margin-bottom:10px}
+.st.ai .ic{background:var(--amberInk)}
+.st:not(:last-child)::after{content:"";position:absolute;right:-9px;top:30px;width:8px;height:8px;border-top:2px solid var(--soft);border-right:2px solid var(--soft);transform:rotate(45deg)}
+.mail{background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.mail header{padding:14px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.mail header small{color:var(--soft);display:block;font-size:13px}
+.body{padding:18px;font-size:16px}
+.body p{margin-bottom:14px}
+.fixed{color:var(--soft)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+mark{background:var(--amber);color:var(--amberInk);border-radius:4px;padding:1px 3px;cursor:pointer;border:none;font:inherit}
+mark.bad{background:light-dark(#ffd2d2,#4a1414);color:var(--bad);text-decoration:line-through}
+mark:focus-visible,mark.sel{outline:2px solid var(--amberInk);outline-offset:1px}
+.ev{display:grid;gap:10px}
+.fact{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.fact.sel{border-color:var(--amberInk);box-shadow:0 0 0 2px var(--amber)}
+.fact b{font-size:14px;color:var(--soft);font-weight:600;display:block}
+.fact q{display:block;margin:4px 0;font-style:italic}
+.fact a{color:var(--blue);font-size:14px;overflow-wrap:anywhere}
+.checks{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:start;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.checks .s{font-weight:700}
+.pass .s{color:var(--ok)}
+.fail .s{color:var(--bad)}
+.verdict{margin-top:12px;padding:12px 14px;border-radius:10px;font-weight:600}
+.verdict.ok{background:light-dark(#e3f7ec,#0b2a1c);color:var(--ok)}
+.verdict.no{background:light-dark(#ffe9e9,#2e0c0c);color:var(--bad)}
+.toggle{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+@media (max-width:900px){.lead,.grid2{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.st:not(:last-child)::after{right:auto;left:28px;top:auto;bottom:-9px;transform:rotate(135deg)}}
+@media (max-width:600px){.row{grid-template-columns:26px minmax(0,1fr) 52px;padding:12px}.score{font-size:28px}.barcell{display:none}}
+@media (prefers-reduced-motion:reduce){.row,.meter i{transition:none}}
+</style>
+</head>
+<body>
+<section class="band sky">
+  <div class="wrap lead">
+    <div>
+      <h1>How the tool ranks founders and writes true emails</h1>
+      <p style="margin-top:14px">Two parts of the design, in plain words. Part 1 decides <b>who</b> you should email first. Part 2 writes the email and makes sure every line in it is true.</p>
+    </div>
+    <div class="tldr">
+      <b>In short</b>
+      <ol>
+        <li>We give points for each thing you share with a founder. Most points means top of the list.</li>
+        <li>The AI writes only one short paragraph. Code checks it. Facts without proof are blocked.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<nav aria-label="Sections"><div class="wrap"><a href="#ranking">Part 1: Ranking</a><a href="#points">Points table</a><a href="#email">Part 2: Email writing</a><a href="#checks">The safety checks</a></div></nav>
+
+<section class="band" id="ranking">
+  <div class="wrap">
+    <h2>Part 1: Who should you email first?</h2>
+    <p>The tool compares <b>your</b> facts (from your resume and answers) with each <b>founder's</b> facts (from their YC page and website). Every match gives points. Try it: switch your facts on and off and watch the list change.</p>
+    <div class="grid2" style="margin-top:18px">
+      <div class="card">
+        <h3>Your facts</h3>
+        <p class="note">Read from your resume. Tap to switch one off.</p>
+        <div class="chips" id="mine"></div>
+        <p class="note" style="margin-top:14px">The orange tags on the right are the <b>reasons</b>. The first one becomes the "Connection" column in the People table, like in Mapped.</p>
+        <p class="note">Sample people and startups, made up for this explainer.</p>
+      </div>
+      <div class="rank" id="rank" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="points" style="background:var(--panel)">
+  <div class="wrap">
+    <h2>The points table</h2>
+    <p>These are the starting weights. They are saved with each ranking, so we can change them later and explain any ranking.</p>
+    <div class="scroll card" style="background:var(--bg);margin-top:14px">
+      <table>
+        <thead><tr><th>What you share with the founder</th><th>Example reason</th><th class="barcell">Weight</th><th style="text-align:right">Points</th></tr></thead>
+        <tbody id="wt"></tbody>
+      </table>
+    </div>
+    <div class="rules">
+      <div class="card" style="background:var(--bg)"><h3>Score out of 100</h3><p>We add up the points. If the total is more than 100, the score stays at 100.</p></div>
+      <div class="card" style="background:var(--bg)"><h3>Max 2 per startup</h3><p>The daily list shows at most 2 founders from one startup, so one company cannot fill your list.</p></div>
+      <div class="card" style="background:var(--bg)"><h3>Nothing in common?</h3><p>Then we rank by fit only (your interests, hiring, role) and we tell you: "No shared school or employer".</p></div>
+      <div class="card" style="background:var(--bg)"><h3>Done in the database</h3><p>One SQL function, <code>rank_people()</code>, finds the shared facts with joins and returns the score and the reasons.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="email">
+  <div class="wrap">
+    <h2>Part 2: How the email is written and kept true</h2>
+    <p>The AI is good at writing but it can invent things. So we give it only facts that have proof, let it write only one paragraph, and check its work with code.</p>
+    <div class="flow">
+      <div class="st"><div class="ic">1</div><b>Pick facts</b><span>Top 1 or 2 shared facts, plus 1 fact about the startup. Each has a source.</span></div>
+      <div class="st ai"><div class="ic">2</div><b>AI writes one paragraph</b><span>Llama on Groq. It returns the paragraph and the fact ids it used.</span></div>
+      <div class="st"><div class="ic">3</div><b>Code checks it</b><span>Names, length, filler words, at least one shared fact.</span></div>
+      <div class="st"><div class="ic">4</div><b>Retry or fall back</b><span>Fails once: ask the AI again. Fails twice: use a plain template.</span></div>
+      <div class="st"><div class="ic">5</div><b>You review</b><span>You edit and send. Nothing goes out until you click Send.</span></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Proof for each line</h3>
+        <p class="note">Tap an orange part of the email to see where it came from.</p>
+        <div class="ev" id="ev"></div>
+      </div>
+      <div class="mail">
+        <header><small>To Neha Kulkarni, CTO at Patchwork AI</small><b>IIT Bombay student, ex-Amazon intern, interested in Patchwork</b></header>
+        <div class="body">
+          <p class="fixed">Hi Neha,</p>
+          <p class="fixed">I'm Aarav, a final-year CS student who builds backend and AI tools.</p>
+          <p id="para"></p>
+          <p class="fixed">Would you be open to a 15-minute call about engineering roles at Patchwork? My resume is attached.</p>
+          <p class="fixed">Thanks,<br>Aarav</p>
+        </div>
+      </div>
+    </div>
+    <div class="legend"><span><i style="background:var(--soft)"></i>Grey: fixed text from your template. The AI never touches it.</span><span><i style="background:var(--amber)"></i>Orange: written by the AI, linked to proof.</span></div>
+  </div>
+</section>
+
+<section class="band" id="checks" style="background:var(--panel)">
+  <div class="wrap grid2">
+    <div>
+      <h2>The safety checks</h2>
+      <p>Every AI paragraph must pass all of these before you see it. Switch to the bad example to see a check catch a made-up fact.</p>
+      <div class="toggle"><button class="btn on" id="good" type="button">Good AI paragraph</button><button class="btn" id="bad" type="button">Bad AI paragraph</button></div>
+      <p class="note">In the bad example the AI says Neha worked at Google. No source says that, so the draft is blocked.</p>
+    </div>
+    <div class="card" style="background:var(--bg)">
+      <h3>Check results</h3>
+      <ul class="checks" id="cl"></ul>
+      <div class="verdict" id="vd"></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">Design notes for the Proofr cold-emailing tool: matching (section 3) and email writing (section 3b). Weights are a starting point and will be tuned on real data.</div></footer>
+
+<script>
+{
+const W={school:30,degree:10,employer:25,skill:5,skillMax:20,interest:15,city:10,hiring:10,role:5,email:3};
+const mine=[
+  {id:"iitb",label:"IIT Bombay",kind:"school",v:"IIT Bombay"},
+  {id:"amzn",label:"Ex-Amazon intern",kind:"employer",v:"Amazon"},
+  {id:"py",label:"Python",kind:"skill",v:"Python"},
+  {id:"llm",label:"LLMs",kind:"skill",v:"LLMs"},
+  {id:"int",label:"Likes AI dev tools",kind:"interest",v:"AI dev tools"},
+  {id:"blr",label:"Bengaluru",kind:"city",v:"Bengaluru"},
+  {id:"eng",label:"Wants engineering roles",kind:"role",v:"CTO"}
+];
+const on=new Set(mine.map(m=>m.id));
+const people=[
+  {n:"Neha Kulkarni",r:"CTO",co:"Patchwork AI",what:"AI code review",school:"IIT Bombay",emp:["Amazon"],skills:["Python","LLMs"],sector:"AI dev tools",city:"Bengaluru",hiring:true,email:true},
+  {n:"Rohan Mehta",r:"CEO",co:"Ledgerly",what:"B2B invoicing",school:"BITS Pilani",emp:["Amazon"],skills:["Python"],sector:"B2B SaaS",city:"Mumbai",hiring:true,email:false},
+  {n:"Sana Iqbal",r:"CTO",co:"Quill Labs",what:"LLM testing",school:"IIT Delhi",emp:["Google"],skills:["LLMs","Python"],sector:"AI dev tools",city:"Bengaluru",hiring:false,email:true},
+  {n:"Arjun Rao",r:"CEO",co:"Fleetwise",what:"EV battery data",school:"IIT Bombay",emp:["Tata Motors"],skills:[],sector:"Climate",city:"Pune",hiring:true,email:false},
+  {n:"Kavya Nair",r:"CEO",co:"Stackmint",what:"Developer platform",school:"NIT Trichy",emp:["Microsoft"],skills:["Python"],sector:"AI dev tools",city:"Hyderabad",hiring:false,email:true}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const has=k=>mine.filter(m=>m.kind===k&&on.has(m.id)).map(m=>m.v);
+function score(p){
+  const why=[];let pts=0,sk=0;
+  if(has("school").includes(p.school)){pts+=W.school;why.push([p.school,1])}
+  p.emp.forEach(e=>{if(has("employer").includes(e)){pts+=W.employer;why.push(["Ex-"+e,1])}});
+  p.skills.forEach(s=>{if(has("skill").includes(s)&&sk<W.skillMax){sk+=W.skill;why.push([s,1])}});pts+=sk;
+  if(has("interest").includes(p.sector)){pts+=W.interest;why.push([p.sector,1])}
+  if(has("city").includes(p.city)){pts+=W.city;why.push([p.city,1])}
+  if(p.hiring){pts+=W.hiring;why.push(["Hiring now",0])}
+  if(has("role").includes(p.r)){pts+=W.role;why.push([p.r+" fits your role",0])}
+  if(p.email)pts+=W.email;
+  if(!why.some(w=>w[1]))why.unshift(["No shared school or employer",0]);
+  return {pts:Math.min(100,pts),why};
+}
+const chipsEl=document.getElementById("mine"),rankEl=document.getElementById("rank");
+function drawChips(){chipsEl.innerHTML=mine.map(m=>`<button type="button" class="chip" id="c-${m.id}" aria-pressed="${on.has(m.id)}">${esc(m.label)}</button>`).join("")}
+function drawRank(){
+  const list=people.map(p=>({p,...score(p)})).sort((a,b)=>b.pts-a.pts);
+  rankEl.innerHTML=list.map((x,i)=>`<div class="row"><div class="pos">${i+1}</div><div class="who"><b>${esc(x.p.n)}</b><small>${esc(x.p.r)} at ${esc(x.p.co)} · ${esc(x.p.what)}</small><div class="reasons">${x.why.map(w=>`<span class="tag${w[1]?"":" plain"}">${esc(w[0])}</span>`).join("")}</div><div class="meter"><i style="width:${x.pts}%"></i></div></div><div class="score">${x.pts}<small>of 100</small></div></div>`).join("");
+}
+chipsEl.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const id=b.id.slice(2);on.has(id)?on.delete(id):on.add(id);drawChips();drawRank();document.getElementById("c-"+id).focus()});
+drawChips();drawRank();
+
+const rows=[["Same school","IIT Bombay",W.school],["Same degree or same years (extra)","B.Tech, 2019 to 2023",W.degree],["Same past employer (each)","Ex-Amazon",W.employer],["Shared skill (each, max 20)","Python, LLMs",W.skill],["Your interest matches their sector","AI dev tools",W.interest],["Same city","Bengaluru",W.city],["Startup is hiring","Hiring now",W.hiring],["Founder role fits your goal","CTO for engineering",W.role],["Founder has a checked email (tie-break)","none shown",W.email]];
+document.getElementById("wt").innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="barcell"><div class="bar" style="width:${r[2]/30*100}%"></div></td><td class="num">+${r[2]}</td></tr>`).join("");
+
+const facts={
+  f1:{t:"Shared school",q:"B.Tech in Computer Science, IIT Bombay",src:"Neha's YC founder bio",url:"ycombinator.com/companies/patchwork-ai"},
+  f2:{t:"Shared employer",q:"Previously SDE II at Amazon, Bengaluru",src:"Neha's YC founder bio",url:"ycombinator.com/companies/patchwork-ai"},
+  f3:{t:"Startup fact",q:"Patchwork reviews pull requests with AI and flags risky changes",src:"Patchwork's YC one-liner",url:"ycombinator.com/companies/patchwork-ai"},
+  bad:{t:"No source found",q:"\"worked at Google\" is not in any fact we gave the AI",src:"Blocked by check 1",url:""}
+};
+const paras={
+  good:`I saw that you also studied at <mark data-f="f1" tabindex="0">IIT Bombay</mark> and spent time at <mark data-f="f2" tabindex="0">Amazon</mark>, where I interned last summer. I've been reading about how <mark data-f="f3" tabindex="0">Patchwork flags risky pull requests with AI</mark>, and that's exactly the kind of dev tool I want to build.`,
+  bad:`I saw that you studied at <mark data-f="f1" tabindex="0">IIT Bombay</mark> and later <mark class="bad" data-f="bad" tabindex="0">worked at Google</mark> on search. I hope this finds you well. I love what Patchwork is doing and would really, really like to join your amazing team someday soon.`
+};
+const checkSets={
+  good:[[1,"Every school, company and person named is in the allowed facts"],[1,"Uses at least one shared fact (IIT Bombay, Amazon)"],[1,"120 words or less in the whole email"],[1,"No filler phrases like \"hope this finds you well\""],[1,"Fact ids returned by the AI match the marks in the text"]],
+  bad:[[0,"Names \"Google\", which is not in the allowed facts"],[1,"Uses at least one shared fact (IIT Bombay)"],[1,"120 words or less in the whole email"],[0,"Has the filler phrase \"hope this finds you well\""],[0,"Says fact \"Google\" with no fact id"]]
+};
+const ev=document.getElementById("ev"),para=document.getElementById("para");
+let mode="good",sel="";
+function drawEv(){const ids=mode==="good"?["f1","f2","f3"]:["f1","bad"];ev.innerHTML=ids.map(id=>{const f=facts[id];return `<div class="fact${sel===id?" sel":""}"><b>${esc(f.t)}</b><q>${esc(f.q)}</q><span class="note">${esc(f.src)}</span>${f.url?`<br><a href="https://www.${esc(f.url)}">${esc(f.url)}</a>`:""}</div>`}).join("")}
+function drawMail(){para.innerHTML=paras[mode];para.querySelectorAll("mark").forEach(m=>m.classList.toggle("sel",m.dataset.f===sel))}
+function drawChecks(){const c=checkSets[mode];document.getElementById("cl").innerHTML=c.map(x=>`<li class="${x[0]?"pass":"fail"}"><span class="s">${x[0]?"✓":"✕"}</span><span>${esc(x[1])}</span></li>`).join("");const vd=document.getElementById("vd");const ok=c.every(x=>x[0]);vd.className="verdict "+(ok?"ok":"no");vd.textContent=ok?"Passed. The draft goes to your Messages for review.":"Blocked. The AI tries once more. If it fails again, a plain template draft is used."}
+function pick(id){sel=sel===id?"":id;drawEv();drawMail()}
+para.addEventListener("click",e=>{const m=e.target.closest("mark");if(m)pick(m.dataset.f)});
+para.addEventListener("keydown",e=>{const m=e.target.closest("mark");if(m&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(m.dataset.f)}});
+function setMode(m){mode=m;sel="";document.getElementById("good").classList.toggle("on",m==="good");document.getElementById("bad").classList.toggle("on",m==="bad");drawEv();drawMail();drawChecks()}
+document.getElementById("good").addEventListener("click",()=>setMode("good"));
+document.getElementById("bad").addEventListener("click",()=>{setMode("bad");document.getElementById("email").scrollIntoView({behavior:"smooth"})});
+setMode("good");
+}
+</script>
+</body>
+</html>

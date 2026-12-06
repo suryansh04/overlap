@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Is Catch-All</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday explainer, very simple words, one idea per block
+   IDEA two office front desks side by side: one checks names, one says yes to everyone
+   PICTURE two drawn receptionists with speech bubbles that answer the address you pick
+   COLOUR white ground, cobalt #1238ff leads, green for real answers, red for no, amber for "can't tell"; night #070c22
+   TYPE Instrument Serif titles + Inter text, same as the app
+   LAYOUT laptop: address picker on top, two desks side by side; phone: picker, then desks stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#070c22);--ink:light-dark(#0c1330,#e8ecff);--soft:light-dark(#5a6386,#9aa3c7);--line:light-dark(#e3e7f5,#1c2550);--panel:light-dark(#f5f7ff,#0d1433);--blue:light-dark(#1238ff,#6f8bff);--blueSoft:light-dark(#e6ebff,#16205a);--ok:light-dark(#0b8a52,#4fd59a);--okSoft:light-dark(#e3f7ec,#0b2a1c);--no:light-dark(#c62a2a,#ff7a7a);--noSoft:light-dark(#ffe9e9,#2e0c0c);--amb:light-dark(#8a5300,#ffd27a);--ambSoft:light-dark(#fff1d0,#3a2c08);--skin:#c98a5e;--desk:light-dark(#c9d3f5,#2a376e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Instrument Serif",Times,serif;font-weight:400;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(38px,5.6vw,60px)}
+h2{font-size:clamp(30px,3.8vw,44px);margin-bottom:10px}
+h3{font-size:28px}
+p{margin:0 0 12px;max-width:66ch}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1140px;margin:0 auto}
+.sky{background:linear-gradient(180deg,light-dark(#2f63ff,#0b1a5e),light-dark(#9cbaff,#1b2f86));color:#fff}
+.sky p{font-size:19px;color:#fff}
+.big{font-size:clamp(22px,2.6vw,28px);font-family:"Instrument Serif",serif;line-height:1.25;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);border-radius:14px;padding:16px 20px;margin-top:18px;max-width:760px}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 22px}
+.pick span{font-weight:600;margin-right:4px}
+.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--blue);background:var(--bg);color:var(--blue);cursor:pointer}
+.btn[aria-pressed=true]{background:var(--blue);color:#fff}
+.btn:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.btn small{font-weight:500;opacity:.8}
+.desks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.desk{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:18px;display:grid;gap:12px}
+.desk h3 small{display:block;font:500 15px Inter,sans-serif;color:var(--soft);margin-top:4px}
+.scene{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center}
+.scene svg{width:120px;height:120px}
+.bubble{position:relative;border-radius:16px;padding:14px 16px;font-size:18px;font-weight:600;border:2px solid}
+.bubble::before{content:"";position:absolute;left:-10px;top:24px;width:16px;height:16px;transform:rotate(45deg);background:inherit;border-left:2px solid;border-bottom:2px solid;border-color:inherit}
+.bubble small{display:block;font-weight:400;font-size:15px;margin-top:4px;color:var(--ink)}
+.yes{background:var(--okSoft);color:var(--ok);border-color:var(--ok)}
+.no{background:var(--noSoft);color:var(--no);border-color:var(--no)}
+.meh{background:var(--ambSoft);color:var(--amb);border-color:var(--amb)}
+.verdict{border-radius:12px;padding:12px 14px;font-weight:600}
+.tally{display:grid;gap:6px;font-size:15px}
+.tally div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:8px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.tally b{white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.step{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--bg)}
+.step .n{width:36px;height:36px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;margin-bottom:10px}
+.step b{display:block;margin-bottom:4px}
+.step span{color:var(--soft);font-size:15px}
+.ends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.end{border-radius:16px;padding:16px;border:2px solid}
+.end b{display:block;font-size:18px;margin-bottom:4px}
+.end span{color:var(--ink);font-size:15px}
+.note{color:var(--soft);font-size:14px}
+@media(max-width:820px){.desks,.ends{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.steps{grid-template-columns:minmax(0,1fr)}.scene{grid-template-columns:84px minmax(0,1fr)}.scene svg{width:84px;height:84px}}
+@media(prefers-reduced-motion:no-preference){.bubble{animation:pop .25s ease}@keyframes pop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<section class="band sky">
+  <div class="wrap">
+    <h1>What does "catch-all" mean?</h1>
+    <p style="margin-top:12px">Every company has a mail server. Think of it as the <b>front desk</b> of an office. Before we email a founder, we ask the front desk: "Does this person work here?"</p>
+    <div class="big">A catch-all front desk says <b>"yes"</b> to every name, even fake ones. So its answer tells us nothing.</div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Try it: ask both front desks</h2>
+    <p>Neha really works at both companies. Her real address is <b>neha@</b>. The other two are wrong.</p>
+    <div class="pick" role="group" aria-label="Pick an address to ask about">
+      <span>Ask about:</span>
+      <button class="btn" type="button" id="a-real" aria-pressed="true">neha@ <small>(real)</small></button>
+      <button class="btn" type="button" id="a-wrong" aria-pressed="false">n.kulkarni@ <small>(wrong)</small></button>
+      <button class="btn" type="button" id="a-fake" aria-pressed="false">xyz123@ <small>(fake)</small></button>
+    </div>
+    <div class="desks">
+      <div class="desk">
+        <h3>Normal company<small>acme.com · the desk checks its list of staff</small></h3>
+        <div class="scene"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#person"/></svg><div class="bubble" id="b1" aria-live="polite"></div></div>
+        <div class="tally" id="t1"></div>
+      </div>
+      <div class="desk">
+        <h3>Catch-all company<small>zenco.in · the desk says yes to everyone</small></h3>
+        <div class="scene"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#person"/></svg><div class="bubble" id="b2" aria-live="polite"></div></div>
+        <div class="tally" id="t2"></div>
+      </div>
+    </div>
+    <div class="desks" style="margin-top:14px">
+      <div class="verdict" style="background:var(--okSoft);color:var(--ok)">Normal company: only the real address gets a yes. We find Neha's email. ✅</div>
+      <div class="verdict" style="background:var(--ambSoft);color:var(--amb)">Catch-all company: every address gets a yes. We can't tell which one is Neha's. 🤷</div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+  <div class="wrap">
+    <h2>What our tool does</h2>
+    <p>We use a trick: we ask about a fake name <b>first</b>.</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><b>Ask about a fake name</b><span>Like xyz123@zenco.in. Nobody has this name.</span></div>
+      <div class="step"><div class="n">2</div><b>Desk says "no"?</b><span>Good. The desk is honest. We go on and check Neha's possible addresses.</span></div>
+      <div class="step"><div class="n">3</div><b>Desk says "yes"?</b><span>It's a catch-all. Asking more is a waste, so we stop here.</span></div>
+      <div class="step"><div class="n">4</div><b>Save the result</b><span>We mark how sure we are, so you know before you send.</span></div>
+    </div>
+    <h3 style="margin-top:30px">The three results you will see</h3>
+    <div class="ends">
+      <div class="end" style="border-color:var(--ok);background:var(--okSoft)"><b style="color:var(--ok)">Verified</b><span>The honest desk said yes to this address. Safe to send.</span></div>
+      <div class="end" style="border-color:var(--amb);background:var(--ambSoft)"><b style="color:var(--amb)">Best guess</b><span>Catch-all company. We use the most common pattern, like first@, but it is not proven.</span></div>
+      <div class="end" style="border-color:var(--no);background:var(--noSoft)"><b style="color:var(--no)">Not found</b><span>Every guess got a "no". You can add the email by hand.</span></div>
+    </div>
+    <p class="note" style="margin-top:18px">Why it saves money: one fake-name check per company tells us if it's catch-all. Then we don't spend checks on its founders. Our free plan allows 100 checks a day. The people and companies here are made up.</p>
+  </div>
+</section>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="person">
+      <circle cx="60" cy="60" r="58" fill="var(--blueSoft)"/>
+      <rect x="34" y="58" width="52" height="40" rx="18" fill="var(--blue)"/>
+      <circle cx="60" cy="40" r="17" fill="var(--skin)"/>
+      <path d="M43 38a17 17 0 0 1 34 0c-6-6-14-8-17-8s-11 2-17 8z" fill="#2a1d14"/>
+      <circle cx="54" cy="41" r="2" fill="#2a1d14"/><circle cx="66" cy="41" r="2" fill="#2a1d14"/>
+      <path d="M54 48q6 5 12 0" stroke="#2a1d14" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <rect x="10" y="86" width="100" height="22" rx="6" fill="var(--desk)"/>
+      <rect x="10" y="86" width="100" height="5" rx="2.5" fill="var(--bg)" opacity=".5"/>
+    </g>
+  </defs>
+</svg>
+
+<script>
+{
+const ask={
+  real:{addr:"neha@",normal:["yes","Yes, Neha works here.","Correct, she is real."],catchall:["yes","Yes, sure!","Correct by luck. It says yes to all."]},
+  wrong:{addr:"n.kulkarni@",normal:["no","No such person.","Correct, this address is wrong."],catchall:["meh","Yes, sure!","Wrong! This address does not exist."]},
+  fake:{addr:"xyz123@",normal:["no","No such person.","Correct, this name is fake."],catchall:["meh","Yes, sure!","Wrong! This name is made up."]}
+};
+const order=["real","wrong","fake"];
+const seen=new Set();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function draw(k){
+  seen.add(k);
+  const a=ask[k];
+  [["b1","normal","acme.com"],["b2","catchall","zenco.in"]].forEach(([id,type,dom])=>{
+    const r=a[type],b=document.getElementById(id);
+    b.className="bubble "+r[0];
+    b.innerHTML=`"${esc(r[1])}"<small>Asked: ${esc(a.addr+dom)}. ${esc(r[2])}</small>`;
+  });
+  [["t1","normal","acme.com"],["t2","catchall","zenco.in"]].forEach(([id,type,dom])=>{
+    document.getElementById(id).innerHTML=order.filter(x=>seen.has(x)).map(x=>{const r=ask[x][type];return `<div><span>${esc(ask[x].addr+dom)}</span><b style="color:var(--${r[0]==="yes"?"ok":r[0]==="no"?"no":"amb"})">${r[0]==="no"?"No":"Yes"}</b></div>`}).join("");
+  });
+  order.forEach(x=>document.getElementById("a-"+x).setAttribute("aria-pressed",String(x===k)));
+}
+order.forEach(x=>document.getElementById("a-"+x).addEventListener("click",()=>draw(x)));
+draw("real");
+}
+</script>
+</body>
+</html>

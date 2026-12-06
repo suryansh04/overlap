@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+
+# Raw scraped pages (re-downloadable)
+data/raw/
+
+# Editor and OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local Claude settings
+.claude/settings.local.json
