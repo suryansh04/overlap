@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     openrouter_model: str = "google/gemma-4-31b-it:free"
 
     firecrawl_api_key: str = ""
+    email_verifier_api_key: str = ""
 
 
 settings = Settings()

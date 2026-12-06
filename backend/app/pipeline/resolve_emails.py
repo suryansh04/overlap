@@ -1,0 +1,265 @@
+"""Finds each founder's work email.
+
+Free steps, for every founder:
+1. An address printed on a page about them (launch post, company site) -> "published".
+2. Does the startup's domain receive email at all (an MX record)?
+3. Guess the usual address shapes: first@, first.last@, and so on.
+
+Verifier steps (MyEmailVerifier free plan: 100 checks a day), for a sample of founders:
+4. Check a made-up address once per domain. If the server says yes to it, it says yes to
+   everything ("catch-all"), so checks prove nothing there and we keep the first guess.
+5. Otherwise check the guesses in order and stop at the first "valid".
+"""
+
+import re
+import time
+import uuid
+
+import dns.exception
+import dns.resolver
+import httpx
+from sqlalchemy import text
+
+from app.config import settings
+from app.db import engine
+from app.text_utils import first_and_last_name
+
+VERIFY_URL = "https://client.myemailverifier.com/verifier/validate_single/{address}/{api_key}"
+VERIFIER_NAME = "myemailverifier"
+# The free plan allows 30 checks a minute.
+SECONDS_BETWEEN_CHECKS = 2
+RATE_LIMIT_RETRIES = 3
+# Most common shape first, so we usually stop after one or two checks.
+EMAIL_PATTERNS = [
+    ("first", "{first}"),
+    ("first.last", "{first}.{last}"),
+    ("flast", "{f}{last}"),
+    ("firstlast", "{first}{last}"),
+    ("first_last", "{first}_{last}"),
+    ("firstl", "{first}{l}"),
+    ("last", "{last}"),
+]
+
+
+class VerifierStopped(Exception):
+    """Out of free checks for today (or a bad key). We stop and keep what we have."""
+
+
+def email_guesses(full_name: str, domain: str) -> list[tuple[str, str]]:
+    """Returns (pattern, address) pairs, most likely first, without duplicates."""
+    names = [re.sub(r"[^a-z]", "", name) for name in first_and_last_name(full_name)]
+    first, last = names[0], names[-1] if len(names) > 1 else ""
+    if not first:
+        return []
+    name_parts = {"first": first, "last": last, "f": first[0], "l": last[:1]}
+    guesses, seen_addresses = [], set()
+    for pattern, template in EMAIL_PATTERNS:
+        if not last and ("{last}" in template or "{l}" in template):
+            continue
+        address = f"{template.format(**name_parts)}@{domain}"
+        if address not in seen_addresses:
+            seen_addresses.add(address)
+            guesses.append((pattern, address))
+    return guesses
+
+
+def domain_receives_email(domain: str) -> bool:
+    try:
+        return bool(dns.resolver.resolve(domain, "MX", lifetime=10))
+    except dns.exception.DNSException:
+        return False
+
+
+def check_address(address: str) -> str:
+    """Returns valid, invalid, catch_all or unknown."""
+    # The key sits in the URL, so we never print the URL or the raw httpx error.
+    url = VERIFY_URL.format(address=address, api_key=settings.email_verifier_api_key)
+    for _ in range(RATE_LIMIT_RETRIES):
+        time.sleep(SECONDS_BETWEEN_CHECKS)
+        try:
+            response = httpx.get(url, timeout=30)
+        except httpx.HTTPError as error:
+            raise VerifierStopped(f"network error ({type(error).__name__})") from None
+        if response.status_code != 429:
+            break
+        # Too many checks in a short time: wait a minute, then try again.
+        time.sleep(60)
+
+    try:
+        answer = response.json()
+    except ValueError:
+        answer = {}
+    if not isinstance(answer, dict) or "Status" not in answer:
+        message = answer.get("message") if isinstance(answer, dict) else None
+        raise VerifierStopped(f"HTTP {response.status_code}: {message or 'no verdict (out of free checks?)'}")
+
+    status = str(answer["Status"]).strip().lower()
+    if status == "catch-all" or str(answer.get("catch_all")).lower() == "true":
+        return "catch_all"
+    return status if status in ("valid", "invalid") else "unknown"
+
+
+def founders_with_domains(db) -> list[dict]:
+    """Founders with the richest profiles first: they are the ones most likely to match a user."""
+    rows = db.execute(text("""
+        select people.id, people.full_name, people.startup_id, organizations.domain,
+               (select count(*) from educations where person_id = people.id)
+             + (select count(*) from experiences where person_id = people.id) as fact_count
+        from people
+        join startups on startups.id = people.startup_id
+        join organizations on organizations.id = startups.organization_id
+        where startups.selection in ('rule_in', 'user_added') and organizations.domain is not null
+        order by fact_count desc, people.id
+    """))
+    return [dict(row._mapping) for row in rows]
+
+
+def published_address(db, founder: dict, guesses: list[tuple[str, str]]) -> str | None:
+    """An address at the startup's domain on a page about the founder, if it is clearly theirs."""
+    pages = db.execute(
+        text("""
+        select content from sources where url like '%' || :domain || '%' and kind = 'firecrawl'
+        union all
+        select sources.content from person_sources join sources on sources.id = person_sources.source_id
+        where person_sources.person_id = :person_id
+        """),
+        {"domain": founder["domain"], "person_id": founder["id"]},
+    ).scalars()
+    guessed_addresses = {address for _, address in guesses}
+    first_name = first_and_last_name(founder["full_name"])[0]
+    address_pattern = re.compile(r"[a-z0-9._%+-]+@" + re.escape(founder["domain"]), re.IGNORECASE)
+    for page in pages:
+        for address in address_pattern.findall(page or ""):
+            address = address.lower()
+            # hello@ or team@ is not a person. Keep it only if it looks like this founder.
+            # A very short first name ("J") would match inside other names, so it must match a guess exactly.
+            local_part = address.split("@")[0]
+            if address in guessed_addresses or (len(first_name) > 2 and local_part.startswith(first_name)):
+                return address
+    return None
+
+
+def save_candidate(db, person_id: int, address: str, pattern: str, priority: int) -> int:
+    return db.execute(
+        text("""
+        insert into email_candidates (person_id, address, pattern, priority)
+        values (:person_id, :address, :pattern, :priority)
+        on conflict (person_id, address) do update set pattern = excluded.pattern, priority = excluded.priority
+        returning id
+        """),
+        {"person_id": person_id, "address": address, "pattern": pattern, "priority": priority},
+    ).scalar()
+
+
+def save_check(db, candidate_id: int, verdict: str, provider: str):
+    """One verdict per address, so running the command again adds nothing new."""
+    db.execute(
+        text("""
+        insert into email_checks (candidate_id, verdict, provider)
+        select :id, :verdict, :provider where not exists (select 1 from email_checks where candidate_id = :id)
+        """),
+        {"id": candidate_id, "verdict": verdict, "provider": provider},
+    )
+
+
+def save_domain_check(db, domain: str, has_mx: bool | None = None, is_catch_all: bool | None = None):
+    db.execute(
+        text("""
+        insert into domain_checks (domain, has_mx, is_catch_all) values (:domain, coalesce(:has_mx, true), :is_catch_all)
+        on conflict (domain) do update set
+            has_mx = coalesce(:has_mx, domain_checks.has_mx),
+            is_catch_all = coalesce(:is_catch_all, domain_checks.is_catch_all),
+            checked_at = now()
+        """),
+        {"domain": domain, "has_mx": has_mx, "is_catch_all": is_catch_all},
+    )
+
+
+def run_free_steps(founders: list[dict]):
+    checked_domains = set()
+    for founder in founders:
+        guesses = email_guesses(founder["full_name"], founder["domain"])
+        with engine.begin() as db:
+            if founder["domain"] not in checked_domains:
+                save_domain_check(db, founder["domain"], has_mx=domain_receives_email(founder["domain"]))
+                checked_domains.add(founder["domain"])
+            for priority, (pattern, address) in enumerate(guesses, start=1):
+                save_candidate(db, founder["id"], address, pattern, priority)
+            address = published_address(db, founder, guesses)
+            if address:
+                candidate_id = save_candidate(db, founder["id"], address, "published", 0)
+                save_check(db, candidate_id, "published", "page")
+                founder["published"] = address
+
+
+def needs_verifier(db, founder: dict) -> bool:
+    """Skip founders we already have an answer for, and domains that can't receive email."""
+    return not db.execute(
+        text("""
+        select exists (
+            select 1 from email_candidates join email_checks on email_checks.candidate_id = email_candidates.id
+            where email_candidates.person_id = :person_id and email_checks.verdict in ('valid', 'published')
+        ) or exists (
+            select 1 from domain_checks where domain = :domain and (not has_mx or is_catch_all)
+        )
+        """),
+        {"person_id": founder["id"], "domain": founder["domain"]},
+    ).scalar()
+
+
+def domain_is_catch_all(domain: str) -> bool:
+    with engine.connect() as db:
+        known = db.execute(text("select is_catch_all from domain_checks where domain = :domain"), {"domain": domain}).scalar()
+    if known is not None:
+        return known
+    verdict = check_address(f"no-such-person-{uuid.uuid4().hex[:8]}@{domain}")
+    is_catch_all = verdict in ("valid", "catch_all")
+    with engine.begin() as db:
+        save_domain_check(db, domain, is_catch_all=is_catch_all)
+    return is_catch_all
+
+
+def verify_founder(founder: dict) -> str:
+    if domain_is_catch_all(founder["domain"]):
+        return "catch-all domain: keep the first guess"
+    with engine.connect() as db:
+        candidates = db.execute(
+            text("""
+            select email_candidates.id, email_candidates.address,
+                   (select verdict from email_checks where candidate_id = email_candidates.id limit 1) as verdict
+            from email_candidates where person_id = :person_id and priority > 0 order by priority
+            """),
+            {"person_id": founder["id"]},
+        ).all()
+    for candidate in candidates:
+        verdict = candidate.verdict
+        # A re-run never pays twice for the same address.
+        if verdict is None:
+            verdict = check_address(candidate.address)
+            with engine.begin() as db:
+                save_check(db, candidate.id, verdict, VERIFIER_NAME)
+        if verdict == "valid":
+            return f"valid: {candidate.address}"
+        if verdict == "catch_all":
+            return "catch-all answer: stopped"
+    return "no guess was valid"
+
+
+def resolve_emails(verify_limit: int):
+    with engine.connect() as db:
+        founders = founders_with_domains(db)
+    run_free_steps(founders)
+    print(f"Free steps done for {len(founders)} founders. Published addresses found: "
+          f"{sum(1 for founder in founders if founder.get('published'))}.")
+
+    if not settings.email_verifier_api_key or verify_limit == 0:
+        return
+    with engine.connect() as db:
+        sample = [founder for founder in founders if needs_verifier(db, founder)][:verify_limit]
+    for index, founder in enumerate(sample, start=1):
+        try:
+            result = verify_founder(founder)
+        except VerifierStopped as reason:
+            print(f"Verifier stopped: {reason}. Run again tomorrow to continue.")
+            break
+        print(f"[{index}/{len(sample)}] {founder['full_name']} ({founder['domain']}): {result}")
