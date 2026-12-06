@@ -57,7 +57,7 @@ Copy this block for a new decision. Put the newest decision at the bottom. Do no
 
 **Choice:** Option 3.
 
-**Why:** Rules are clear and repeatable: active, 5 to 500 people, batch 2020 or newer, AI, dev tools or B2B SaaS. My review removes startups that are not tech-heavy. The rules gave 69 startups (25 hiring).
+**Why:** Rules are clear and repeatable: active, 5 to 500 people, batch 2020 or newer, AI, dev tools or B2B SaaS. My review removes startups that are not tech-heavy. The rules gave 69 startups (25 hiring). In my first review I kept all 69.
 
 **Cost of this choice:** The final list depends on my taste. We record each reason so it is clear.
 
