@@ -1,13 +1,15 @@
-"""Reads each founder's bio (and their company page, if we saved one) and stores
-their schools, past employers and skills, each with the quote that proves it."""
+"""Reads each founder's bio, their company page and any research pages linked to them,
+and stores their schools, past employers and skills, each with the quote that proves it."""
 
 from sqlalchemy import text
 
 from app.db import engine
 from app.fact_extraction import extract_facts, find_or_create_entity, is_quoted_in
-from app.text_utils import make_slug
+from app.text_utils import first_and_last_name, make_slug, passages_mentioning
 
-MAX_COMPANY_PAGE_CHARS = 8000
+# Free AI plans allow only a few thousand tokens a minute, so we send only the parts that name the founder.
+MAX_CHARS_PER_PAGE = 3000
+MAX_CHARS_PER_FOUNDER = 9000
 
 
 def is_own_startup(organization_name: str, startup_name: str) -> bool:
@@ -29,18 +31,19 @@ def founders_to_process(db) -> list[dict]:
     return [dict(row._mapping) for row in rows]
 
 
-def company_page_mentioning(db, website: str | None, first_name: str) -> dict | None:
-    if not website:
-        return None
-    row = db.execute(
+def pages_about_founder(db, founder: dict) -> list[dict]:
+    """Their company page (if it names them) and every research page linked to them."""
+    rows = db.execute(
         text("""
         select id, content from sources
         where kind = 'firecrawl' and url like rtrim(:website, '/') || '%' and content ilike '%' || :first_name || '%'
-        limit 1
+        union
+        select sources.id, sources.content from person_sources join sources on sources.id = person_sources.source_id
+        where person_sources.person_id = :person_id
         """),
-        {"website": website, "first_name": first_name},
-    ).first()
-    return dict(row._mapping) if row else None
+        {"website": founder["website"] or "-", "first_name": founder["full_name"].split()[0], "person_id": founder["id"]},
+    )
+    return [dict(row._mapping) for row in rows]
 
 
 def save_founder_facts(db, founder: dict, facts: dict, source_for_quote):
@@ -109,23 +112,29 @@ def extract_founder_facts():
     for index, founder in enumerate(founders, start=1):
         with engine.begin() as db:
             bio_text = f"{founder['full_name']}, {founder['title'] or ''}\n{founder['bio'] or ''}"
-            company_page = company_page_mentioning(db, founder["website"], founder["full_name"].split()[0])
-            page_text = company_page["content"][:MAX_COMPANY_PAGE_CHARS] if company_page else ""
+            founder_names = first_and_last_name(founder["full_name"])
+            texts_by_source = [(founder["source_id"], bio_text)] + [
+                (page["id"], passages_mentioning(page["content"], founder_names, MAX_CHARS_PER_PAGE))
+                for page in pages_about_founder(db, founder)
+            ]
+            texts_by_source = [(source_id, page_text) for source_id, page_text in texts_by_source if page_text]
 
-            if founder["bio"] or page_text:
+            if founder["bio"] or len(texts_by_source) > 1:
                 description = f"{founder['full_name']}, {founder['title'] or 'founder'} at {founder['startup_name']}"
-                facts = extract_facts(description, f"{bio_text}\n\n{page_text}".strip())
+                all_text = "\n\n".join(page_text for _, page_text in texts_by_source)[:MAX_CHARS_PER_FOUNDER]
+                facts = extract_facts(description, all_text)
 
-                # Each fact points to the page its quote came from: the YC bio or the company page.
+                # Each fact points to the page its quote came from.
                 def source_for_quote(quote: str) -> int | None:
-                    if is_quoted_in(quote, bio_text) or not company_page:
-                        return founder["source_id"]
-                    return company_page["id"]
+                    return next(
+                        (source_id for source_id, page_text in texts_by_source if is_quoted_in(quote, page_text)),
+                        founder["source_id"],
+                    )
 
                 save_founder_facts(db, founder, facts, source_for_quote)
                 summary = f"{len(facts['educations'])} schools, {len(facts['experiences'])} jobs, {len(facts['skills'])} skills"
             else:
-                summary = "no bio or company page"
+                summary = "no bio or pages about them"
 
             db.execute(text("update people set facts_extracted_at = now() where id = :id"), {"id": founder["id"]})
         print(f"[{index}/{len(founders)}] {founder['full_name']} ({founder['startup_name']}): {summary}")

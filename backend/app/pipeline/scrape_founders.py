@@ -19,14 +19,16 @@ SECONDS_BETWEEN_REQUESTS = 2
 REQUEST_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; proofr-assignment-research/1.0)"}
 
 
-def fetch_yc_founders(yc_url: str) -> list[dict]:
+def fetch_yc_page_data(yc_url: str) -> dict:
+    """Everything YC shows on a company page: the company, its founders, its launch posts."""
     page = httpx.get(yc_url, headers=REQUEST_HEADERS, timeout=30, follow_redirects=True)
     page.raise_for_status()
     match = re.search(r'data-page="([^"]+)"', page.text)
-    if not match:
-        return []
-    page_data = json.loads(html.unescape(match.group(1)))
-    return page_data["props"]["company"].get("founders") or []
+    return json.loads(html.unescape(match.group(1)))["props"] if match else {}
+
+
+def fetch_yc_founders(yc_url: str) -> list[dict]:
+    return (fetch_yc_page_data(yc_url).get("company") or {}).get("founders") or []
 
 
 def founder_page_text(founder: dict) -> str:

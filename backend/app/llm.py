@@ -9,16 +9,21 @@ from app.config import settings
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+# Each free Groq model has its own daily token limit. When one runs out, we use the next.
+GROQ_BACKUP_MODELS = ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
 RATE_LIMIT_RETRIES = 6
 DEFAULT_WAIT_SECONDS = 15
+# A short wait means "too fast this minute". A long one means "out of tokens for today": move on instead.
+MAX_WAIT_SECONDS = 90
 
 
 def call_provider(url: str, api_key: str, request_body: dict) -> dict:
     for attempt in range(RATE_LIMIT_RETRIES):
         response = httpx.post(url, headers={"Authorization": f"Bearer {api_key}"}, json=request_body, timeout=90)
         # Free plans allow only a few thousand tokens a minute, so wait as long as the provider asks, then retry.
-        if response.status_code == 429 and attempt < RATE_LIMIT_RETRIES - 1:
-            time.sleep(float(response.headers.get("retry-after", DEFAULT_WAIT_SECONDS)) + 1)
+        wait_seconds = float(response.headers.get("retry-after", DEFAULT_WAIT_SECONDS))
+        if response.status_code == 429 and attempt < RATE_LIMIT_RETRIES - 1 and wait_seconds <= MAX_WAIT_SECONDS:
+            time.sleep(wait_seconds + 1)
             continue
         response.raise_for_status()
         return json.loads(response.json()["choices"][0]["message"]["content"])
@@ -31,9 +36,12 @@ def ask_for_json(system_prompt: str, user_prompt: str) -> dict:
         "response_format": {"type": "json_object"},
         "temperature": 0.2,
     }
-    providers = [
+    groq_bodies = [
         # Low reasoning effort keeps each call small, so we stay under Groq's free tokens-per-minute limit.
-        (GROQ_URL, settings.groq_api_key, {**common_body, "model": settings.groq_model, "reasoning_effort": "low"}),
+        {**common_body, "model": model, **({"reasoning_effort": "low"} if model.startswith("openai/") else {})}
+        for model in [settings.groq_model, *GROQ_BACKUP_MODELS]
+    ]
+    providers = [(GROQ_URL, settings.groq_api_key, body) for body in groq_bodies] + [
         (OPENROUTER_URL, settings.openrouter_api_key, {**common_body, "model": settings.openrouter_model}),
     ]
     last_error = None

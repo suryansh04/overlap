@@ -17,13 +17,14 @@ THIN_BIO_LENGTH = 80
 PAGES_TO_TRY = ["/about", ""]
 
 
-def scrape_with_firecrawl(url: str) -> str | None:
-    response = httpx.post(
-        FIRECRAWL_SCRAPE_URL,
-        headers={"Authorization": f"Bearer {settings.firecrawl_api_key}"},
-        json={"url": url, "formats": ["markdown"], "onlyMainContent": True},
-        timeout=90,
+def call_firecrawl(endpoint_url: str, request_body: dict) -> httpx.Response:
+    return httpx.post(
+        endpoint_url, headers={"Authorization": f"Bearer {settings.firecrawl_api_key}"}, json=request_body, timeout=120
     )
+
+
+def scrape_with_firecrawl(url: str) -> str | None:
+    response = call_firecrawl(FIRECRAWL_SCRAPE_URL, {"url": url, "formats": ["markdown"], "onlyMainContent": True})
     if response.status_code != 200:
         return None
     page = response.json().get("data") or {}
