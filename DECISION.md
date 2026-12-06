@@ -76,7 +76,7 @@ Copy this block for a new decision. Put the newest decision at the bottom. Do no
 
 **Why:** YC allows its company pages in robots.txt. Each page has the founders, their bios and links. Firecrawl's free plan fills gaps from company websites. LinkedIn does not allow scraping.
 
-**Cost of this choice:** About 1 in 4 founders has no bio, so some profiles are thin.
+**Cost of this choice:** About 1 in 4 founders has no bio, so some profiles are thin. Firecrawl found a company page that names the founders for only 5 of 26 such startups. Result: 110 of 135 founders have at least one fact.
 
 ## D-04: How do we find and check founder emails?
 
@@ -103,12 +103,12 @@ Copy this block for a new decision. Put the newest decision at the bottom. Do no
 
 **Options**
 1. A paid model (for example Gemini or GPT).
-2. An open-source model (Llama) on Groq's free plan, with OpenRouter as a backup.
+2. An open-weight model on Groq's free plan, with a free OpenRouter model as a backup.
 3. A local model with Ollama.
 
-**Choice:** Option 2.
+**Choice:** Option 2: `openai/gpt-oss-120b` on Groq (open weights, Apache 2.0). Backup: `google/gemma-4-31b-it:free` on OpenRouter. Groq no longer offers Llama.
 
-**Why:** The brief asks for open-source models or free tools. Groq is fast and free. Ollama cannot run on free hosting.
+**Why:** The brief asks for open-source models or free tools. Groq is fast and free. Ollama cannot run on free hosting. The code accepts only OpenRouter models that end in `:free`.
 
 **Cost of this choice:** Free plans have rate limits. Large runs must wait.
 
