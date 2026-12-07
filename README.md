@@ -23,7 +23,7 @@
 
 <br>
 
-Overlap helps a job seeker write cold emails to founders of Indian startups. Upload your resume, and Overlap ranks 152 founders (from YC and from recent funding news) by what you genuinely share with them: a school, an employer, skills, an interest, a city. Every shared school, employer and skill comes with the founder's own words and a link to where they were found. Pick founders, and Overlap writes a short email from those facts only; you edit it, send it, and track the conversation from first email to coffee chat.
+Overlap helps a job seeker write cold emails to founders of Indian startups. Upload your resume, and Overlap ranks 144 founders (from YC and from recent funding news) by what you genuinely share with them: a school, an employer, skills, an interest, a city. Every shared school, employer and skill comes with the founder's own words and a link to where they were found. Pick founders, and Overlap writes a short email from those facts only; you edit it, send it, and track the conversation from first email to coffee chat.
 
 Sending is a demo: every email goes to **your own inbox**, never to a founder. The server picks the recipient, so nothing in the browser can change it.
 
@@ -79,9 +79,9 @@ Also: 10 suggested founders (your best matches you have not written to, at most 
 
 | Founder data | |
 | --- | --- |
-| Startups | 80: 68 YC startups with founders listed, and 12 recently funded |
-| Founders | 152, of which 133 have schools, employers or skills with a quote and a source |
-| Emails | 63 verified, 81 unconfirmed (no check can prove the address), 8 not found |
+| Startups | 77: 66 from YC and 11 recently funded |
+| Founders | 144, all with an email, and 128 with schools, employers or skills quoted from a source |
+| Emails | 63 verified, 81 unconfirmed (no check can prove the address). 8 founders with no work email were removed |
 
 ## Tech stack
 
