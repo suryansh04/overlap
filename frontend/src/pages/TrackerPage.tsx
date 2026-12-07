@@ -1,9 +1,11 @@
-import { useDeferredValue, useState, type DragEvent, type FormEvent } from 'react'
+import { useDeferredValue, useEffect, useState, type DragEvent, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { CalendarClock, CalendarDays, ChevronDown, KanbanSquare, Loader2, Search, X } from 'lucide-react'
+import { CalendarClock, CalendarDays, KanbanSquare, Loader2, Search, X } from 'lucide-react'
 import { Link } from 'react-router'
 
 import {
+  Dropdown,
+  appPageClass,
   ConfirmDialog,
   EmptyState,
   ErrorBanner,
@@ -36,7 +38,7 @@ type ThreadChange = Partial<Pick<PipelineThread, 'stage' | 'next_step' | 'due_da
 
 const isOverdue = (dueDate: string | null) => Boolean(dueDate) && new Date(`${dueDate}T23:59:59`) < new Date()
 
-export default function PipelinePage() {
+export default function TrackerPage() {
   const { data: threads, setData: setThreads, loadError, reload } = useApiData<PipelineThread[]>('/pipeline')
   const [searchText, setSearchText] = useState('')
   const deferredSearch = useDeferredValue(searchText.trim().toLowerCase())
@@ -51,6 +53,7 @@ export default function PipelinePage() {
   const openThread = threads?.find((thread) => thread.id === openThreadId) ?? null
 
   // The board changes at once; if the server says no, the card goes back and we say why.
+  // Returns whether it saved, so the drawer only says "Saved" when it did.
   async function changeThread(thread: PipelineThread, change: ThreadChange) {
     setChangeError('')
     const shownChange: ThreadChange = { ...change }
@@ -59,9 +62,11 @@ export default function PipelinePage() {
     try {
       const saved = await fetchFromApi<PipelineThread>(`/pipeline/${thread.id}`, { method: 'PATCH', body: change })
       setThreads((current) => current?.map((item) => (item.id === thread.id ? saved : item)) ?? null)
+      return true
     } catch (error) {
       setThreads((current) => current?.map((item) => (item.id === thread.id ? thread : item)) ?? null)
       setChangeError((error as Error).message)
+      return false
     }
   }
 
@@ -73,9 +78,9 @@ export default function PipelinePage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className={appPageClass}>
       <PageHeader
-        title="Pipeline"
+        title="Tracker"
         subtitle="Everyone you emailed, from first email to coffee chat. Drag a card, or use its menu."
       >
         <label className="relative w-full sm:w-72">
@@ -84,7 +89,7 @@ export default function PipelinePage() {
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
             placeholder="Search name or startup"
-            aria-label="Search pipeline"
+            aria-label="Search tracker"
             className={`${appTextFieldClass} pl-9`}
           />
         </label>
@@ -213,7 +218,10 @@ function StageColumn({
         event.preventDefault()
         setIsDropTarget(true)
       }}
-      onDragLeave={() => setIsDropTarget(false)}
+      onDragLeave={(event) => {
+        // Moving over a card inside the column also fires this; only leaving the column counts.
+        if (!event.currentTarget.contains(event.relatedTarget as Node)) setIsDropTarget(false)
+      }}
       onDrop={dropThread}
       className={`flex w-[82vw] max-w-80 shrink-0 snap-start flex-col rounded-2xl border bg-muted/40 transition-colors sm:w-72 xl:w-auto xl:max-w-none ${
         isDropTarget && draggedThreadId ? 'border-primary bg-accent/50' : ''
@@ -307,21 +315,15 @@ function ThreadCard({
         <span className="text-xs text-muted-foreground">
           {thread.last_sent_at ? `Emailed ${timeAgo(thread.last_sent_at)}` : ''}
         </span>
-        <label className="relative">
-          <span className="sr-only">Move {thread.full_name} to</span>
-          <select
-            value={thread.stage}
-            onChange={(event) => onMove(event.target.value as PipelineStage)}
-            className="h-7 cursor-pointer appearance-none rounded-lg border bg-card py-0 pr-6 pl-2 text-xs text-muted-foreground transition hover:text-foreground"
-          >
-            {STAGES.map((stage) => (
-              <option key={stage.value} value={stage.value}>
-                {stage.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute top-1/2 right-1.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-        </label>
+        <Dropdown
+          label={`Move ${thread.full_name} to`}
+          align="end"
+          triggerClassName="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card pr-2 pl-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          trigger={stageLabel(thread.stage)}
+          options={STAGES.map((stage) => ({ value: stage.value, label: stage.label, hint: stage.hint }))}
+          isPicked={(stage) => stage === thread.stage}
+          onPick={(stage) => stage !== thread.stage && onMove(stage)}
+        />
       </div>
     </li>
   )
@@ -357,32 +359,47 @@ function ThreadDrawer({
 }: {
   thread: PipelineThread
   onClose: () => void
-  onSave: (change: ThreadChange) => Promise<void>
+  onSave: (change: ThreadChange) => Promise<boolean>
   onMove: (stage: PipelineStage) => void
 }) {
-  const { data: events } = useApiData<ThreadEvent[]>(`/pipeline/${thread.id}/events`)
+  const { data: events, reload: reloadEvents } = useApiData<ThreadEvent[]>(`/pipeline/${thread.id}/events`)
   const [nextStep, setNextStep] = useState(thread.next_step ?? '')
   const [dueDate, setDueDate] = useState(thread.due_date ?? '')
   const [meetingAt, setMeetingAt] = useState(toLocalInput(thread.meeting_at))
   const [notes, setNotes] = useState(thread.notes ?? '')
   const [isSaving, setIsSaving] = useState(false)
-  const [hasSaved, setHasSaved] = useState(false)
+  const [saveResult, setSaveResult] = useState<'saved' | 'failed' | null>(null)
+
+  // A stage move adds a line to the history, so it is fetched again.
+  const [shownStage, setShownStage] = useState(thread.stage)
+  if (shownStage !== thread.stage) {
+    setShownStage(thread.stage)
+    reloadEvents()
+  }
+
+  // Escape closes the drawer wherever the focus is, not only inside it.
+  useEffect(() => {
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => event.key === 'Escape' && onClose()
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [onClose])
 
   async function saveDetails(event: FormEvent) {
     event.preventDefault()
     setIsSaving(true)
-    await onSave({
+    const didSave = await onSave({
       next_step: nextStep.trim() || null,
       due_date: dueDate || null,
       meeting_at: meetingAt ? new Date(meetingAt).toISOString() : null,
       notes: notes.trim() || null,
     })
     setIsSaving(false)
-    setHasSaved(true)
+    setSaveResult(didSave ? 'saved' : 'failed')
+    if (didSave) reloadEvents()
   }
 
   return (
-    <div className="fixed inset-0 z-40" onKeyDown={(event) => event.key === 'Escape' && onClose()}>
+    <div className="fixed inset-0 z-40">
       <motion.button
         type="button"
         aria-label="Close"
@@ -497,7 +514,12 @@ function ThreadDrawer({
               />
             </label>
             <div className="flex items-center justify-end gap-3">
-              {hasSaved && !isSaving && <span className="text-xs text-muted-foreground">Saved</span>}
+              {saveResult === 'saved' && !isSaving && <span className="text-xs text-muted-foreground">Saved</span>}
+              {saveResult === 'failed' && !isSaving && (
+                <span role="alert" className="text-xs text-red-600 dark:text-red-400">
+                  Not saved. Try again.
+                </span>
+              )}
               <button type="button" onClick={onClose} className={appSecondaryButton}>
                 Close
               </button>

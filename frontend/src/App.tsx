@@ -14,7 +14,7 @@ const LandingPage = lazy(() => import('@/pages/LandingPage'))
 const OnboardingPage = lazy(() => import('@/pages/OnboardingPage'))
 const PeoplePage = lazy(() => import('@/pages/PeoplePage'))
 const MessagesPage = lazy(() => import('@/pages/MessagesPage'))
-const PipelinePage = lazy(() => import('@/pages/PipelinePage'))
+const TrackerPage = lazy(() => import('@/pages/TrackerPage'))
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'))
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'))
 
@@ -22,7 +22,7 @@ const APP_PAGE_COMPONENTS: Record<string, ComponentType> = {
   '/dashboard': DashboardPage,
   '/people': PeoplePage,
   '/messages': MessagesPage,
-  '/pipeline': PipelinePage,
+  '/tracker': TrackerPage,
   '/settings': SettingsPage,
 }
 
@@ -48,6 +48,8 @@ export default function App() {
                   </Route>
                 </Route>
               </Route>
+              {/* The Tracker used to be called Pipeline; old links still work. */}
+              <Route path="/pipeline" element={<Navigate to="/tracker" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
