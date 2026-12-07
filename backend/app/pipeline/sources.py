@@ -15,11 +15,12 @@ def save_source(db, url: str, kind: str, content: str) -> int:
     ).scalar()
 
 
-def kept_startups(db) -> list[dict]:
+# origin "funded" limits a run to the startups from funding news, so the YC ones are not paid for again.
+def kept_startups(db, origin: str | None = None) -> list[dict]:
     rows = db.execute(text("""
         select startups.id, startups.yc_url, startups.website, organizations.name
         from startups join organizations on organizations.id = startups.organization_id
-        where startups.selection in ('rule_in', 'user_added')
+        where startups.selection in ('rule_in', 'user_added') and (cast(:origin as text) is null or startups.origin = :origin)
         order by startups.id
-    """))
+    """), {"origin": origin})
     return [dict(row._mapping) for row in rows]

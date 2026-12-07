@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowLeft,
   BadgeCheck,
+  Banknote,
   Building2,
   ExternalLink,
   GraduationCap,
@@ -41,14 +42,14 @@ import {
 import { preloadApiData, useApiData } from '@/hooks/use-api-data'
 import { useDraftEmails } from '@/hooks/use-draft-emails'
 import { useMediaQuery } from '@/hooks/use-media-query'
-import { SHORT_SCHOOL_NAMES, shortSchoolName } from '@/lib/format'
+import { SHORT_SCHOOL_NAMES, shortSchoolName, startupBacking } from '@/lib/format'
 import type { FounderFact, PersonDossier, RankedPerson } from '@/lib/types'
 
 const MAX_DRAFTS_AT_ONCE = 10
 const REASONS_SHOWN_IN_TABLE = 2
 
 type PeopleView = 'table' | 'dossier'
-type PeopleFilter = 'hiring' | 'verified' | 'shared'
+type PeopleFilter = 'hiring' | 'verified' | 'shared' | 'funded'
 
 const FILTERS: {
   value: PeopleFilter
@@ -73,6 +74,12 @@ const FILTERS: {
     label: 'Verified email',
     icon: BadgeCheck,
     matches: (person) => person.email_confidence === 'verified',
+  },
+  {
+    value: 'funded',
+    label: 'Recently funded',
+    icon: Banknote,
+    matches: (person) => person.origin === 'funded',
   },
 ]
 
@@ -401,7 +408,7 @@ function PeopleTable({
                       <StartupLogo name={person.startup_name} src={person.logo_url} />
                       <div className="min-w-0">
                         <p className="truncate">{person.startup_name}</p>
-                        <p className="truncate text-xs text-muted-foreground">{person.batch}</p>
+                        <p className="truncate text-xs text-muted-foreground">{startupBacking(person)}</p>
                       </div>
                     </div>
                   </td>
@@ -707,7 +714,7 @@ function DossierPanel({
 
       {dossier.bio && (
         <section className="rounded-2xl border bg-card p-5 sm:p-6">
-          <h3 className="font-medium">From their YC profile</h3>
+          <h3 className="font-medium">From their profile</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{dossier.bio}</p>
         </section>
       )}
@@ -747,9 +754,14 @@ function StartupCard({ startup }: { startup: PersonDossier['startup'] }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-medium">{startup.name}</h3>
-            {startup.batch && (
-              <span className="rounded-full bg-[#fb651e]/10 px-2 py-0.5 text-xs font-medium text-[#c2410c]">
-                YC {startup.batch}
+            {startupBacking(startup) && (
+              <span
+                title={startup.origin === 'funded' && startup.funding_date ? `Announced ${startup.funding_date}` : undefined}
+                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                  startup.origin === 'funded' ? 'bg-accent text-accent-foreground' : 'bg-[#fb651e]/10 text-[#c2410c]'
+                }`}
+              >
+                {startupBacking(startup)}
               </span>
             )}
             {startup.is_hiring && (
@@ -783,6 +795,26 @@ function StartupCard({ startup }: { startup: PersonDossier['startup'] }) {
                 className="inline-flex items-center gap-1 text-primary hover:underline"
               >
                 <ExternalLink className="size-3.5" /> YC page
+              </a>
+            )}
+            {startup.funding_source_url && (
+              <a
+                href={startup.funding_source_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-primary hover:underline"
+              >
+                <ExternalLink className="size-3.5" /> Funding news
+              </a>
+            )}
+            {startup.careers_url && (
+              <a
+                href={startup.careers_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-primary hover:underline"
+              >
+                <ExternalLink className="size-3.5" /> Careers
               </a>
             )}
           </div>

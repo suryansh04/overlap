@@ -349,7 +349,7 @@ function StartupsBadge({ stats }: { stats: DatabaseStats | null }) {
           </span>
         )}
       </span>
-      {stats ? `Founders from ${stats.startups} Indian YC startups` : 'Founders from Indian YC startups'}
+      {stats ? `Founders from ${stats.startups} Indian startups` : 'Founders from Indian startups'}
     </div>
   )
 }
@@ -646,11 +646,11 @@ function DatabaseWall({ stats }: { stats: DatabaseStats | null }) {
         <span className="text-sm font-medium text-white/80">Researched one by one</span>
         <span>
           <span className="block font-heading text-8xl leading-none sm:text-9xl">{stats?.founders ?? '–'}</span>
-          <span className="mt-2 block text-lg">founders of Indian YC startups</span>
+          <span className="mt-2 block text-lg">founders of Indian startups</span>
         </span>
       </div>
 
-      <WallNumber value={stats?.startups} label="Indian YC startups" className={tile} />
+      <WallNumber value={stats?.startups} label="Indian startups" className={tile} />
       <WallNumber value={stats?.founders_with_facts} label="founders with researched facts" className={tile} />
       <WallNumber value={stats?.verified_emails} label="verified email addresses" className={tile} />
 
@@ -798,7 +798,7 @@ function SiteFooter() {
             <Wordmark className="text-ink" />
             <span>© 2026</span>
           </div>
-          <p>Made for job seekers writing to Indian YC founders. Demo emails go only to you.</p>
+          <p>Made for job seekers writing to Indian startup founders. Demo emails go only to you.</p>
         </div>
       </div>
     </footer>

@@ -15,6 +15,7 @@ RANKED_PEOPLE_SQL = """
     select matches.rank, matches.score, matches.reasons,
            people.id, people.full_name, people.title, people.avatar_url, people.linkedin_url,
            startups.id as startup_id, organizations.name as startup_name, startups.batch, startups.location,
+           startups.origin, startups.funding_round, startups.funding_amount,
            startups.is_hiring, startups.logo_url,
            (select institutions.name from educations join institutions on institutions.id = educations.institution_id
             where educations.person_id = people.id order by educations.end_year desc nulls last limit 1) as university,
@@ -83,6 +84,8 @@ def person_dossier(person_id: int, user=Depends(current_user), db=Depends(get_db
                (select row_to_json(startup) from (
                     select startups.id, organizations.name, startups.one_liner, startups.description, startups.website,
                            startups.yc_url, startups.batch, startups.team_size, startups.industry, startups.tags,
+                           startups.origin, startups.funding_round, startups.funding_amount, startups.funding_date,
+                           startups.funding_source_url, startups.careers_url,
                            startups.is_hiring, startups.location, startups.logo_url
                     from startups join organizations on organizations.id = startups.organization_id
                     where startups.id = people.startup_id) startup) as startup,

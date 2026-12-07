@@ -50,6 +50,7 @@ def load_startups(db) -> list[dict]:
         select organizations.name, startups.yc_slug, startups.batch, startups.team_size, startups.industry,
                startups.subindustry, startups.tags, startups.is_hiring, startups.one_liner
         from startups join organizations on organizations.id = startups.organization_id
+        where startups.origin = 'yc'
     """))
     return [dict(row._mapping) for row in rows]
 

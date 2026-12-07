@@ -1,6 +1,14 @@
 export type ReasonKind = 'school' | 'employer' | 'skill' | 'interest' | 'city' | 'hiring' | 'role'
 export type MatchReason = { kind: ReasonKind; label: string; points: number }
 export type EmailConfidence = 'verified' | 'catch_all_guess' | 'none'
+// YC startups come from YC's directory; funded ones from funding news, picked by hand.
+export type StartupBacking = {
+  origin: 'yc' | 'funded'
+  batch: string | null
+  funding_round: string | null
+  funding_amount: string | null
+}
+
 export type OutreachStage = 'drafted' | 'contacted' | 'replied' | 'meeting_set' | 'completed'
 
 export type RankedPerson = {
@@ -14,14 +22,13 @@ export type RankedPerson = {
   linkedin_url: string | null
   startup_id: number
   startup_name: string
-  batch: string | null
   location: string | null
   is_hiring: boolean
   logo_url: string | null
   university: string | null
   email_confidence: EmailConfidence | null
   stage: OutreachStage | null
-}
+} & StartupBacking
 
 export type FounderFact = {
   name: string
@@ -56,14 +63,16 @@ export type PersonDossier = {
     description: string | null
     website: string | null
     yc_url: string | null
-    batch: string | null
     team_size: number | null
     industry: string | null
     tags: string[] | null
     is_hiring: boolean
     location: string | null
     logo_url: string | null
-  }
+    funding_date: string | null
+    funding_source_url: string | null
+    careers_url: string | null
+  } & StartupBacking
   educations: FounderFact[]
   experiences: FounderFact[]
   skills: FounderFact[]

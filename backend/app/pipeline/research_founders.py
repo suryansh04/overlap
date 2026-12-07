@@ -77,7 +77,7 @@ def web_pages_about(founder_name: str, startup_name: str) -> list[dict]:
         "limit": SEARCH_RESULTS_PER_FOUNDER,
         "scrapeOptions": {"formats": ["markdown"], "onlyMainContent": True},
     })
-    if response.status_code != 200:
+    if response is None or response.status_code != 200:
         return []
     results = (response.json().get("data") or {}).get("web") or []
     # The search can still return a skipped site, so we check each result's address too.
@@ -88,13 +88,13 @@ def web_pages_about(founder_name: str, startup_name: str) -> list[dict]:
     ]
 
 
-def research_founders():
+def research_founders(origin: str | None = None):
     with engine.connect() as db:
-        startups = [{**startup, "founders": founders_of_startup(db, startup["id"])} for startup in kept_startups(db)]
+        startups = [{**startup, "founders": founders_of_startup(db, startup["id"])} for startup in kept_startups(db, origin)]
 
     for index, startup in enumerate(startups, start=1):
         name, founders = startup["name"], startup["founders"]
-        own_posts = [("yc_launch", post) for post in yc_launch_posts(startup["yc_url"])]
+        own_posts = [("yc_launch", post) for post in yc_launch_posts(startup["yc_url"])] if startup["yc_url"] else []
         own_posts += [("hacker_news", post) for post in hacker_news_launch_posts(name)]
         web_pages = [(founder, page) for founder in founders for page in web_pages_about(founder["full_name"], name)]
 

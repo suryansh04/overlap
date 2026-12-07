@@ -55,7 +55,7 @@ def save_founder(db, startup_id: int, founder: dict, source_id: int):
 
 def scrape_founders():
     with engine.connect() as db:
-        startups = kept_startups(db)
+        startups = kept_startups(db, "yc")
 
     founder_count = 0
     for index, startup in enumerate(startups, start=1):
