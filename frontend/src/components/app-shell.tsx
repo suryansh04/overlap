@@ -17,6 +17,7 @@ import {
 import { NavLink, Outlet, useLocation } from 'react-router'
 
 import { Wordmark } from '@/components/brand'
+import { PageLoading } from '@/components/page-loading'
 import { useStoredState } from '@/hooks/use-stored-state'
 import { useAuthSession, useSignOut } from '@/lib/auth-session'
 
@@ -97,7 +98,7 @@ export function AppShell() {
         <TopBar onOpenMenu={() => setIsMobileMenuOpen(true)} />
         <main className="px-4 py-6 md:px-8 md:py-10">
           {/* Pages load on demand; this keeps the menu on screen while the next one arrives. */}
-          <Suspense>
+          <Suspense fallback={<PageLoading />}>
             <Outlet />
           </Suspense>
         </main>

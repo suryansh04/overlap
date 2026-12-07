@@ -35,7 +35,8 @@ export function useAuthSession() {
 export function useSignOut() {
   const navigate = useNavigate()
   return async () => {
-    await supabase.auth.signOut()
+    // This device only, as the screens say; other devices stay signed in.
+    await supabase.auth.signOut({ scope: 'local' })
     navigate('/')
   }
 }
