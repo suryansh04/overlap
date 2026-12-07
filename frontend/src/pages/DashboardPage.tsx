@@ -15,6 +15,7 @@ import { Link } from 'react-router'
 
 import { appPageClass, ErrorBanner, PersonPhoto, appPrimaryButton } from '@/components/app-ui'
 import { useApiData } from '@/hooks/use-api-data'
+import { DRAFTS_PATH } from '@/hooks/use-draft-emails'
 import { useProfile } from '@/hooks/use-profile'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useAuthSession } from '@/lib/auth-session'
@@ -41,7 +42,7 @@ function greeting() {
 export default function DashboardPage() {
   const { session } = useAuthSession()
   const numbers = useApiData<DashboardNumbers>('/dashboard')
-  const drafts = useApiData<Draft[]>('/drafts?status=draft')
+  const drafts = useApiData<Draft[]>(DRAFTS_PATH)
   const threads = useApiData<PipelineThread[]>('/pipeline')
   // Read once, so every part of the page agrees on what "today" and "late" mean.
   const [now] = useState(() => Date.now())

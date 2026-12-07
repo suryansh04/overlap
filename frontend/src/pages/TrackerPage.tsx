@@ -16,7 +16,7 @@ import {
   appSecondaryButton,
   appTextFieldClass,
 } from '@/components/app-ui'
-import { useApiData } from '@/hooks/use-api-data'
+import { forgetSavedAnswers, useApiData } from '@/hooks/use-api-data'
 import { fetchFromApi } from '@/lib/api'
 import { dateAndTime, shortDate, timeAgo } from '@/lib/format'
 import type { PipelineThread } from '@/lib/types'
@@ -62,6 +62,7 @@ export default function TrackerPage() {
     try {
       const saved = await fetchFromApi<PipelineThread>(`/pipeline/${thread.id}`, { method: 'PATCH', body: change })
       setThreads((current) => current?.map((item) => (item.id === thread.id ? saved : item)) ?? null)
+      forgetSavedAnswers('/people', '/dashboard')
       return true
     } catch (error) {
       setThreads((current) => current?.map((item) => (item.id === thread.id ? thread : item)) ?? null)

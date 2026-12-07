@@ -17,7 +17,8 @@ import {
   appPrimaryButton,
   appSecondaryButton,
 } from '@/components/app-ui'
-import { useApiData } from '@/hooks/use-api-data'
+import { forgetSavedAnswers, useApiData } from '@/hooks/use-api-data'
+import { DRAFTS_PATH } from '@/hooks/use-draft-emails'
 import { fetchFromApi } from '@/lib/api'
 import { useAuthSession } from '@/lib/auth-session'
 import { dateAndTime, timeAgo, wordCount } from '@/lib/format'
@@ -38,7 +39,7 @@ const FACT_KIND_LABELS: Record<string, string> = {
 }
 
 export default function MessagesPage() {
-  const drafts = useApiData<Draft[]>('/drafts?status=draft')
+  const drafts = useApiData<Draft[]>(DRAFTS_PATH)
   const sentEmails = useApiData<Draft[]>('/drafts?status=sent')
   const [searchParams, setSearchParams] = useSearchParams()
   const tab: MessagesTab = searchParams.get('tab') === 'outbox' ? 'outbox' : 'drafts'
@@ -65,6 +66,7 @@ export default function MessagesPage() {
   }, [openId, list.data, tab, setSearchParams])
 
   function replaceDraft(updatedDraft: Draft) {
+    forgetSavedAnswers('/dashboard')
     drafts.setData((current) => current?.map((draft) => (draft.id === updatedDraft.id ? updatedDraft : draft)) ?? null)
   }
 
@@ -79,12 +81,15 @@ export default function MessagesPage() {
       ] ?? remaining[0]
     drafts.setData(remaining)
     sentEmails.setData((current) => [sentDraft, ...(current ?? [])])
+    // The founder is now in the Tracker, and their row and the dashboard counts have changed.
+    forgetSavedAnswers('/pipeline', '/people', '/dashboard')
     setNotice(`Sent to ${sentDraft.sent_to}. In real use it would go to ${sentDraft.full_name}.`)
     openEmailById(nextDraft?.id ?? null)
   }
 
   function afterDelete(remainingDrafts: Draft[]) {
     drafts.setData(remainingDrafts)
+    forgetSavedAnswers('/people', '/dashboard')
     setNotice('Draft deleted.')
     openEmailById(remainingDrafts[0]?.id ?? null)
   }
