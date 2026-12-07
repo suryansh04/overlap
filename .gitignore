@@ -22,3 +22,7 @@ Thumbs.db
 
 # Local Claude settings
 .claude/settings.local.json
+
+# Working notes kept on this machine only
+.claude/
+docs/
