@@ -153,6 +153,12 @@ def full_skill_name(name: str) -> str:
 
 
 FACT_NAME_FIELDS = {"educations": "institution", "experiences": "organization", "skills": "name"}
+FACT_TEXT_FIELDS = ("evidence", "degree", "field", "title")
+
+
+# The AI's answer is checked and saved as text, so a number or a list where text belongs is turned into text first.
+def as_text(value) -> str | None:
+    return None if value is None or isinstance(value, (dict, list)) else str(value).strip() or None
 
 
 def same_fact_key(key: str, fact: dict) -> tuple:
@@ -169,11 +175,18 @@ def keep_proven_facts(answer: dict, source_text: str) -> dict:
     for key, name_field in FACT_NAME_FIELDS.items():
         seen_keys = set()
         proven_facts[key] = []
-        for fact in answer.get(key) or []:
-            if not isinstance(fact, dict) or not str(fact.get(name_field) or "").strip():
+        facts = answer.get(key)
+        for fact in facts if isinstance(facts, list) else []:
+            if not isinstance(fact, dict):
                 continue
             # Checked by the name as written ("Postgres"), and only then renamed ("PostgreSQL").
-            name_as_written = str(fact[name_field]).strip()
+            name_as_written = as_text(fact.get(name_field))
+            # A name with no letters or numbers ("—") would be saved under an empty name, shared with every other one.
+            if not name_as_written or not make_slug(name_as_written):
+                continue
+            for text_field in FACT_TEXT_FIELDS:
+                if text_field in fact:
+                    fact[text_field] = as_text(fact[text_field])
             # A "skill" of many words is a sentence the AI copied, not a skill.
             if key == "skills" and len(name_as_written.split()) > MAX_LISTED_SKILL_WORDS:
                 continue
@@ -260,11 +273,12 @@ AREAS_IN_TITLES = {
 def skill_areas_from_titles(reading: dict) -> list[dict]:
     areas = []
     for key, fields in (("experiences", ("title",)), ("educations", ("degree", "field"))):
-        for fact in reading.get(key) or []:
+        facts = reading.get(key)
+        for fact in facts if isinstance(facts, list) else []:
             if not isinstance(fact, dict):
                 continue
             for field in fields:
-                title = str(fact.get(field) or "")
+                title = as_text(fact.get(field)) or ""
                 areas += [
                     {"name": area, "evidence": title}
                     for pattern, area in AREAS_IN_TITLES.items()
@@ -280,9 +294,8 @@ def extract_resume_facts(resume_text: str) -> dict:
         ai_reading = ask_for_json(RESUME_FACTS_PROMPT, f"Resume:\n{resume_text}", wait_when_busy=False)
     except RuntimeError:
         ai_reading = {}
-    ai_reading["skills"] = (
-        (ai_reading.get("skills") or []) + skills_from_skills_section(resume_text) + skill_areas_from_titles(ai_reading)
-    )
+    ai_skills = ai_reading.get("skills") if isinstance(ai_reading.get("skills"), list) else []
+    ai_reading["skills"] = ai_skills + skills_from_skills_section(resume_text) + skill_areas_from_titles(ai_reading)
     return keep_proven_facts(ai_reading, resume_text)
 
 

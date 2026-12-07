@@ -4,13 +4,14 @@ import json
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from pypdf import PdfReader
-from pypdf.errors import PdfReadError, PdfStreamError
+from pypdf.errors import PyPdfError
 from sqlalchemy import text
 
 from app.auth import current_user
-from app.db import fetch_all, fetch_one, get_db
+from app.db import engine, fetch_all, fetch_one, get_db
 from app.fact_extraction import expand_short_school_names, extract_resume_facts, find_or_create_entities
 from app.ranking import refresh_ranking
+from app.text_utils import make_slug
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -27,6 +28,8 @@ CURRENT_CITY_NAMES = {
     "new delhi": "Delhi", "cochin": "Kochi", "mysore": "Mysuru", "trivandrum": "Thiruvananthapuram", "baroda": "Vadodara",
     "allahabad": "Prayagraj", "pondicherry": "Puducherry", "mangalore": "Mangaluru",
 }
+# The answers the ranking reads. Saving only the name or the email template does not change it.
+RANKING_FIELDS = {"city", "grew_up", "target_roles", "interests"}
 # The ranking only understands these role names.
 KNOWN_TARGET_ROLES = {"engineering", "data", "product", "design", "business", "growth"}
 
@@ -162,7 +165,7 @@ def read_pdf_text(resume_file: UploadFile) -> str:
         if reader.is_encrypted:
             reader.decrypt("")
         resume_text = "\n".join(page.extract_text() or "" for page in reader.pages).strip()
-    except (PdfReadError, PdfStreamError, ValueError, NotImplementedError):
+    except (PyPdfError, ValueError, NotImplementedError):
         raise HTTPException(status_code=400, detail="We could not open this PDF. Please export your resume as a PDF again.")
     if not resume_text:
         raise HTTPException(status_code=400, detail="We could not read any text in this PDF. Is it a scanned image?")
@@ -205,33 +208,37 @@ def update_profile(answers: ProfileAnswers, user=Depends(current_user), db=Depen
             text(f"update profiles set {assignments}, onboarded_at = coalesce(onboarded_at, now()) where user_id = :user_id"),
             {**changed_fields, "user_id": user["id"]},
         )
-        refresh_ranking(db, user["id"])
+        if RANKING_FIELDS & changed_fields.keys():
+            refresh_ranking(db, user["id"])
     return full_profile(db, user["id"])
 
 
+# The AI takes several seconds to read a resume, so it runs before a database connection is taken, not while one waits.
 @router.post("/resume")
-def upload_resume(resume: UploadFile, user=Depends(current_user), db=Depends(get_db)):
+def upload_resume(resume: UploadFile, user=Depends(current_user)):
     resume_text = read_pdf_text(resume)
     facts = extract_resume_facts(resume_text)
 
-    for table, _, _ in FACT_TABLES.values():
-        db.execute(text(f"delete from {table} where user_id = :user_id and origin = 'resume'"), {"user_id": user["id"]})
-    for kind, key in (("education", "educations"), ("experience", "experiences"), ("skill", "skills")):
-        if facts[key]:
-            save_user_facts(db, user["id"], kind, facts[key], "resume")
+    with engine.begin() as db:
+        for table, _, _ in FACT_TABLES.values():
+            db.execute(text(f"delete from {table} where user_id = :user_id and origin = 'resume'"), {"user_id": user["id"]})
+        for kind, key in (("education", "educations"), ("experience", "experiences"), ("skill", "skills")):
+            if facts[key]:
+                save_user_facts(db, user["id"], kind, facts[key], "resume")
 
-    db.execute(text("update profiles set resume_text = :resume_text where user_id = :user_id"),
-               {"resume_text": resume_text, "user_id": user["id"]})
-    refresh_ranking(db, user["id"])
-    return full_profile(db, user["id"])
+        db.execute(text("update profiles set resume_text = :resume_text where user_id = :user_id"),
+                   {"resume_text": resume_text, "user_id": user["id"]})
+        refresh_ranking(db, user["id"])
+        return full_profile(db, user["id"])
 
 
 @router.post("/facts")
 def add_fact(new_fact: NewFact, user=Depends(current_user), db=Depends(get_db)):
     _, entity_type, _ = fact_table(new_fact.kind)
     name = new_fact.name.strip()
-    if not name:
-        raise HTTPException(status_code=400, detail="Please type a name.")
+    # "!!!" and "???" would both be stored under an empty name, as if they were the same thing.
+    if not make_slug(name):
+        raise HTTPException(status_code=400, detail="Please type a name with letters or numbers.")
     # Someone typing "cisco" means "Cisco".
     if name.islower():
         name = name.title()

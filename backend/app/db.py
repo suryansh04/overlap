@@ -3,7 +3,9 @@ from sqlalchemy import create_engine, text
 from app.config import settings
 
 # pool_pre_ping re-checks old connections, because the Supabase pooler closes idle ones.
-engine = create_engine(settings.database_url, pool_pre_ping=True)
+# The pooler allows 15 connections in all. At most 7 per process keeps the live server and one local copy under
+# that; a busy moment then waits a little for a free connection instead of failing.
+engine = create_engine(settings.database_url, pool_pre_ping=True, pool_size=4, max_overflow=3)
 
 
 # One transaction per API request: everything in it is saved together, or nothing is.

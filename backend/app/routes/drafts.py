@@ -82,8 +82,11 @@ def get_draft(message_id: int, user=Depends(current_user), db=Depends(get_db)):
 @router.put("/{message_id}")
 def edit_draft(message_id: int, edit: DraftEdit, user=Depends(current_user), db=Depends(get_db)):
     unsent_draft(db, user["id"], message_id)
+    subject, body = edit.subject.strip(), edit.body.strip()
+    if not subject or not body:
+        raise HTTPException(status_code=400, detail="An email needs a subject and some text.")
     db.execute(text("update messages set subject = :subject, body = :body, updated_at = now() where id = :id"),
-               {"subject": edit.subject.strip(), "body": edit.body.strip(), "id": message_id})
+               {"subject": subject, "body": body, "id": message_id})
     return users_draft(db, user["id"], message_id)
 
 

@@ -32,6 +32,8 @@ type DashboardNumbers = {
 const DRAFTS_SHOWN = 4
 const UPCOMING_SHOWN = 4
 const DAY_MS = 86_400_000
+// The heatmap draws days in this zone, so the server counts each action on the same local day.
+const DASHBOARD_PATH = `/dashboard?timezone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`
 
 function greeting() {
   const hour = new Date().getHours()
@@ -41,7 +43,7 @@ function greeting() {
 
 export default function DashboardPage() {
   const { session } = useAuthSession()
-  const numbers = useApiData<DashboardNumbers>('/dashboard')
+  const numbers = useApiData<DashboardNumbers>(DASHBOARD_PATH)
   const drafts = useApiData<Draft[]>(DRAFTS_PATH)
   const threads = useApiData<PipelineThread[]>('/pipeline')
   // Read once, so every part of the page agrees on what "today" and "late" mean.

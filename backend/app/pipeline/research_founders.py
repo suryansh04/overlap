@@ -84,7 +84,7 @@ def web_pages_about(founder_name: str, startup_name: str) -> list[dict]:
     return [
         {"url": result["url"], "content": result["markdown"]}
         for result in results
-        if result.get("markdown") and domain_from_website(result["url"]) not in SITES_TO_SKIP
+        if result.get("url") and result.get("markdown") and domain_from_website(result["url"]) not in SITES_TO_SKIP
     ]
 
 
@@ -94,8 +94,13 @@ def research_founders(origin: str | None = None):
 
     for index, startup in enumerate(startups, start=1):
         name, founders = startup["name"], startup["founders"]
-        own_posts = [("yc_launch", post) for post in yc_launch_posts(startup["yc_url"])] if startup["yc_url"] else []
-        own_posts += [("hacker_news", post) for post in hacker_news_launch_posts(name)]
+        # One site that does not answer skips this startup, not the whole run; a rerun picks it up.
+        try:
+            own_posts = [("yc_launch", post) for post in yc_launch_posts(startup["yc_url"])] if startup["yc_url"] else []
+            own_posts += [("hacker_news", post) for post in hacker_news_launch_posts(name)]
+        except httpx.HTTPError as error:
+            print(f"[{index}/{len(startups)}] {name}: skipped ({type(error).__name__})")
+            continue
         web_pages = [(founder, page) for founder in founders for page in web_pages_about(founder["full_name"], name)]
 
         with engine.begin() as db:

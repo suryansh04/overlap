@@ -1,3 +1,5 @@
+import re
+
 import httpx
 from sqlalchemy import text
 
@@ -7,8 +9,9 @@ from app.text_utils import domain_from_website
 YC_OSS_COMPANIES_URL = "https://yc-oss.github.io/api/companies/all.json"
 
 
+# A whole word, so "Indianapolis, IN, USA" is not taken for India.
 def is_active_in_india(company: dict) -> bool:
-    in_india = "India" in (company.get("regions") or []) or "India" in (company.get("all_locations") or "")
+    in_india = "India" in (company.get("regions") or []) or bool(re.search(r"\bIndia\b", company.get("all_locations") or ""))
     return in_india and company.get("status") == "Active"
 
 

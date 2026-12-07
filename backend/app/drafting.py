@@ -243,10 +243,16 @@ def write_draft(db, user_id: str, person_id: int) -> dict:
     answer = None
     for _ in range(MAX_DRAFT_ATTEMPTS):
         try:
-            candidate = ask_for_json(PARAGRAPH_PROMPT, request, wait_when_busy=False)
+            answer_from_ai = ask_for_json(PARAGRAPH_PROMPT, request, wait_when_busy=False)
         except RuntimeError:
             break
-        candidate["subject"] = in_sentence_case(str(candidate.get("subject") or ""), allowed_text)
+        # The checks below read text and a list of ids, so other shapes from the AI are made into those first.
+        used_ids = answer_from_ai.get("fact_ids_used")
+        candidate = {
+            "subject": in_sentence_case(str(answer_from_ai.get("subject") or ""), allowed_text),
+            "paragraph": str(answer_from_ai.get("paragraph") or ""),
+            "fact_ids_used": [str(fact_id) for fact_id in used_ids] if isinstance(used_ids, list) else [],
+        }
         problems = problems_with_paragraph(candidate, facts, allowed_text, fixed_word_count)
         if not problems:
             answer = candidate

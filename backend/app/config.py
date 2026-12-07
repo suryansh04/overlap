@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     firecrawl_api_key: str = ""
     email_verifier_api_key: str = ""
 
-    # Demo sender: a Gmail account with an app password. Demo emails only ever go to the signed-in user.
+    # Demo sender: a Brevo key and a sender address confirmed in Brevo. Demo emails only ever go to the signed-in user.
     brevo_api_key: str = ""
     demo_sender_email: str = ""
 

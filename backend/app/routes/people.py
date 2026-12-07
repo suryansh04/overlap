@@ -28,9 +28,10 @@ RANKED_PEOPLE_SQL = """
     left join person_best_email on person_best_email.person_id = people.id
     left join threads on threads.person_id = people.id and threads.user_id = :user_id
     where matches.run_id = (select max(id) from match_runs where user_id = :user_id)
+      -- A plain text match: a typed "%" or "_" is a character, not a wildcard.
       and (cast(:search as text) is null
-           or people.full_name ilike '%' || :search || '%'
-           or organizations.name ilike '%' || :search || '%')
+           or strpos(lower(people.full_name), lower(:search)) > 0
+           or strpos(lower(organizations.name), lower(:search)) > 0)
       and (not :hiring_only or startups.is_hiring)
     order by matches.rank
 """

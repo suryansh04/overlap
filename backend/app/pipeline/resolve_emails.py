@@ -154,7 +154,7 @@ def github_commit_address(founder: dict) -> str | None:
     if response.status_code != 200:
         return None
     for item in response.json().get("items", []):
-        address = item["commit"]["author"]["email"].lower()
+        address = (((item.get("commit") or {}).get("author") or {}).get("email") or "").lower()
         if address.endswith("@" + founder["domain"]):
             return address
     return None

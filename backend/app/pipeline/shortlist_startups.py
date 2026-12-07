@@ -55,16 +55,26 @@ def load_startups(db) -> list[dict]:
     return [dict(row._mapping) for row in rows]
 
 
+# Choices already made in the CSV, so writing it again (after a new sync) does not undo the review by hand.
+def choices_made_before() -> dict[str, dict]:
+    if not SHORTLIST_CSV_PATH.exists():
+        return {}
+    with SHORTLIST_CSV_PATH.open(encoding="utf-8") as csv_file:
+        return {row["yc_slug"]: row for row in csv.DictReader(csv_file)}
+
+
 def write_shortlist_csv():
     with engine.connect() as db:
         startups = load_startups(db)
+    earlier_choices = choices_made_before()
 
     csv_rows = []
     for startup in startups:
         passes, reason = check_shortlist_rules(startup)
+        earlier = earlier_choices.get(startup["yc_slug"], {})
         csv_rows.append({
-            "keep": "yes" if passes else "no",
-            "your_reason": "",
+            "keep": earlier.get("keep") or ("yes" if passes else "no"),
+            "your_reason": earlier.get("your_reason", ""),
             "name": startup["name"],
             "yc_slug": startup["yc_slug"],
             "batch": startup["batch"],

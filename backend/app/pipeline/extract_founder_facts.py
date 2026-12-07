@@ -117,7 +117,12 @@ def extract_founder_facts():
             if founder["bio"] or len(texts_by_source) > 1:
                 description = f"{founder['full_name']}, {founder['title'] or 'founder'} at {founder['startup_name']}"
                 all_text = "\n\n".join(page_text for _, page_text in texts_by_source)[:MAX_CHARS_PER_FOUNDER]
-                facts = extract_facts(description, all_text)
+                try:
+                    facts = extract_facts(description, all_text)
+                except RuntimeError:
+                    # Every free AI is busy: this founder stays unread, so the next run tries again.
+                    print(f"[{index}/{len(founders)}] {founder['full_name']}: skipped, the AI is busy")
+                    continue
 
                 # Each fact points to the page its quote came from.
                 def source_for_quote(quote: str) -> int | None:
