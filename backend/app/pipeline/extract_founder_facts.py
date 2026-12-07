@@ -1,6 +1,3 @@
-"""Reads each founder's bio, their company page and any research pages linked to them,
-and stores their schools, past employers and skills, each with the quote that proves it."""
-
 from sqlalchemy import text
 
 from app.db import engine
@@ -13,7 +10,6 @@ MAX_CHARS_PER_FOUNDER = 9000
 
 
 def is_own_startup(organization_name: str, startup_name: str) -> bool:
-    """'MedPiper' vs 'MedPiper Technologies, Inc' counts as the same company."""
     organization_slug, startup_slug = make_slug(organization_name), make_slug(startup_name)
     return organization_slug.startswith(startup_slug) or startup_slug.startswith(organization_slug)
 
@@ -32,7 +28,6 @@ def founders_to_process(db) -> list[dict]:
 
 
 def pages_about_founder(db, founder: dict) -> list[dict]:
-    """Their company page (if it names them) and every research page linked to them."""
     rows = db.execute(
         text("""
         select id, content from sources

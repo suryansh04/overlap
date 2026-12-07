@@ -1,18 +1,6 @@
-"""Finds each founder's work email.
-
-Free steps, for every founder:
-1. An address printed on a page about them (launch post, company site) -> "published".
-2. Does the startup's domain receive email at all (an MX record)?
-3. Guess the usual address shapes: first@, first.last@, and so on.
-
-Verifier steps (MyEmailVerifier free plan: 100 checks a day), for a sample of founders:
-4. Check a made-up address once per domain. If the server says yes to it, it says yes to
-   everything ("catch-all"), so checks prove nothing there and we keep the first guess.
-5. Otherwise check the guesses in order and stop at the first "valid".
-"""
-
 import re
 import time
+import unicodedata
 import uuid
 
 import dns.exception
@@ -41,13 +29,15 @@ EMAIL_PATTERNS = [
 ]
 
 
+# Out of free checks for today (or a bad key): we stop and keep what we have.
 class VerifierStopped(Exception):
-    """Out of free checks for today (or a bad key). We stop and keep what we have."""
+    pass
 
 
 def email_guesses(full_name: str, domain: str) -> list[tuple[str, str]]:
-    """Returns (pattern, address) pairs, most likely first, without duplicates."""
-    names = [re.sub(r"[^a-z]", "", name) for name in first_and_last_name(full_name)]
+    # "José" -> "jose": accents become plain letters before anything else is dropped.
+    plain_names = [unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode() for name in first_and_last_name(full_name)]
+    names = [re.sub(r"[^a-z]", "", name) for name in plain_names]
     first, last = names[0], names[-1] if len(names) > 1 else ""
     if not first:
         return []
@@ -71,7 +61,6 @@ def domain_receives_email(domain: str) -> bool:
 
 
 def check_address(address: str) -> str:
-    """Returns valid, invalid, catch_all or unknown."""
     # The key sits in the URL, so we never print the URL or the raw httpx error.
     url = VERIFY_URL.format(address=address, api_key=settings.email_verifier_api_key)
     for _ in range(RATE_LIMIT_RETRIES):
@@ -99,8 +88,8 @@ def check_address(address: str) -> str:
     return status if status in ("valid", "invalid") else "unknown"
 
 
+# Founders with the richest profiles first: they are the ones most likely to match a user.
 def founders_with_domains(db) -> list[dict]:
-    """Founders with the richest profiles first: they are the ones most likely to match a user."""
     rows = db.execute(text("""
         select people.id, people.full_name, people.startup_id, organizations.domain,
                (select count(*) from educations where person_id = people.id)
@@ -115,7 +104,6 @@ def founders_with_domains(db) -> list[dict]:
 
 
 def published_address(db, founder: dict, guesses: list[tuple[str, str]]) -> str | None:
-    """An address at the startup's domain on a page about the founder, if it is clearly theirs."""
     pages = db.execute(
         text("""
         select content from sources where url like '%' || :domain || '%' and kind = 'firecrawl'
@@ -151,8 +139,8 @@ def save_candidate(db, person_id: int, address: str, pattern: str, priority: int
     ).scalar()
 
 
+# One verdict per address, so running the command again adds nothing new.
 def save_check(db, candidate_id: int, verdict: str, provider: str):
-    """One verdict per address, so running the command again adds nothing new."""
     db.execute(
         text("""
         insert into email_checks (candidate_id, verdict, provider)
@@ -193,7 +181,6 @@ def run_free_steps(founders: list[dict]):
 
 
 def needs_verifier(db, founder: dict) -> bool:
-    """Skip founders we already have an answer for, and domains that can't receive email."""
     return not db.execute(
         text("""
         select exists (

@@ -1,5 +1,3 @@
-"""The numbers on the home screen: drafts waiting, emails sent, conversations by stage, and activity by day."""
-
 from fastapi import APIRouter, Depends
 
 from app.auth import current_user

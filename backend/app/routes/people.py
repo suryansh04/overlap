@@ -57,7 +57,6 @@ def list_people(
 
 @router.get("/suggested")
 def suggested_today(limit: int = Query(default=10, ge=1, le=MAX_SUGGESTIONS), user=Depends(current_user), db=Depends(get_db)):
-    # The best founders the user has not emailed yet, at most 2 per startup, so the list stays varied.
     suggestions, picks_per_startup = [], {}
     for person in ranked_people(db, user["id"], None, False):
         if person["stage"] not in (None, "drafted"):
@@ -97,7 +96,6 @@ def person_dossier(person_id: int, user=Depends(current_user), db=Depends(get_db
         join organizations on organizations.id = startups.organization_id
         where people.id = :person_id""", params)
 
-    # Every fact comes with the quote that proves it and the page it came from.
     educations = fetch_all(db, """
         select institutions.name, degree, field, start_year, end_year, evidence, sources.url as source_url
         from educations join institutions on institutions.id = educations.institution_id

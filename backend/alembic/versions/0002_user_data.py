@@ -1,8 +1,3 @@
-"""User data: profile, facts, rankings and outreach threads.
-
-Each row belongs to one signed-in user (Supabase auth.users).
-"""
-
 from alembic import op
 
 revision = "0002"

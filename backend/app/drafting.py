@@ -1,13 +1,3 @@
-"""Writes one personal email per founder, and makes sure it only says true things.
-
-1. Pick facts: the top 1 or 2 things the user shares with the founder, plus one fact about the startup.
-   Each fact keeps its quote and source, so the user can check it.
-2. The AI writes only the middle paragraph and the subject, from those facts.
-3. Code checks the paragraph: no names that are not in the facts, no filler, short enough.
-4. If the check fails, the AI gets one more try with the reasons. Then we use a plain template.
-The intro, the ask and the signature are the user's own fixed text.
-"""
-
 import re
 
 from app.db import fetch_all, fetch_one
@@ -57,7 +47,6 @@ SHARED_FACT_SENTENCES = {
 
 
 def founder_evidence(db, person_id: int, kind: str, label: str) -> dict:
-    """The quote and page that prove the founder's side of a shared fact."""
     sql = {
         "school": """select evidence, sources.url from educations join institutions on institutions.id = institution_id
                      left join sources on sources.id = source_id where person_id = :person_id and institutions.name = :label""",
@@ -71,7 +60,6 @@ def founder_evidence(db, person_id: int, kind: str, label: str) -> dict:
 
 
 def latest_role(db, user_id: str) -> str | None:
-    # "a Backend Engineer at Razorpay", from the user's own profile, for the intro line.
     job = fetch_one(db, """
         select title, organizations.name from user_experiences join organizations on organizations.id = organization_id
         where user_id = :user_id and title is not null
@@ -111,13 +99,12 @@ def pick_facts(db, user_id: str, person: dict) -> list[dict]:
 
 
 def looks_like_a_brand(word: str) -> bool:
-    # "RamAIn", "Lab0", "OpenAI": a capital or a digit after the first letter.
     return bool(re.search(r"[A-Z0-9]", word[1:]))
 
 
+# Capitalised words not in the facts are probably invented names. The first word of a sentence
+# is capitalised anyway ("Exploring…"), so it counts only when it looks like a brand.
 def capitalised_words_outside(texts: list[str], allowed_text: str) -> set[str]:
-    """Words that look like names (start with a capital) but are not in the facts we gave. The first word of a
-    sentence is capitalised anyway ("Exploring…"), so it counts only when it looks like a brand."""
     allowed_words = {word.lower() for word in re.findall(r"[A-Za-z0-9]+", allowed_text)} | COMMON_CAPITALISED_WORDS
     unknown_words = set()
     for sentence in (part for text in texts for part in re.split(r"(?<=[.!?])\s+", text)):
@@ -130,7 +117,6 @@ def capitalised_words_outside(texts: list[str], allowed_text: str) -> set[str]:
 
 
 def in_sentence_case(subject: str, allowed_text: str) -> str:
-    """'Shared IIT Delhi Roots' -> 'Shared IIT Delhi roots': only names from the facts keep their capitals."""
     allowed_words = {word.lower() for word in re.findall(r"[A-Za-z0-9]+", allowed_text)}
     words = subject.split(" ")
     return " ".join(words[:1] + [
@@ -162,9 +148,9 @@ def problems_with_paragraph(answer: dict, facts: list[dict], allowed_text: str, 
     return problems
 
 
+# 'Zoko - Sell more on WhatsApp.' -> 'sell more on WhatsApp'. A Title Case line stays as written,
+# or only its first word would lose its capital.
 def readable_one_liner(person: dict) -> str:
-    """'Zoko - Sell more on WhatsApp.' -> 'sell more on WhatsApp'. A line in Title Case ('Battery Observability
-    Platform') stays as written, or only its first word would lose its capital."""
     one_liner = re.sub(rf"^{re.escape(person['startup_name'])}\s*[-:–]\s*", "", person["one_liner"].strip())
     one_liner = one_liner.rstrip(".").strip()
     words = one_liner.split()
@@ -173,8 +159,8 @@ def readable_one_liner(person: dict) -> str:
     return one_liner[:1].lower() + one_liner[1:] if is_sentence and first_word_is_plain else one_liner
 
 
+# The fallback is built only from the facts, so it can't say anything untrue.
 def template_paragraph(facts: list[dict], person: dict) -> dict:
-    """The safe fallback: built only from the facts, so it can't say anything untrue."""
     shared = [fact for fact in facts if fact["kind"] in ("school", "employer")]
     opener = {
         "school": "I saw that we both studied at {label}.",
@@ -203,7 +189,6 @@ def email_parts(profile: dict, person: dict, sender_role: str | None) -> tuple[s
 
 
 def write_draft(db, user_id: str, person_id: int) -> dict:
-    """Returns {subject, body, facts_used} for one founder."""
     person = fetch_one(db, """
         select people.id, people.full_name, people.title, organizations.name as startup_name,
                startups.one_liner, startups.yc_url

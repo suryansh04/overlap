@@ -1,6 +1,3 @@
-"""A conversation may jump forward any number of stages (a reply that books a call goes from contacted
-straight to meeting set). Going back still needs a 'reopened' event. Only ranking runs still in use keep their matches."""
-
 from alembic import op
 
 revision = "0007"

@@ -1,15 +1,3 @@
-"""Data commands, run by hand from the backend folder:
-
-    python -m app.cli sync
-    python -m app.cli shortlist
-    python -m app.cli shortlist --apply
-    python -m app.cli scrape
-    python -m app.cli enrich
-    python -m app.cli research
-    python -m app.cli extract
-    python -m app.cli resolve-emails --verify 40
-"""
-
 import argparse
 
 from app.pipeline.enrich_founders import enrich_founders

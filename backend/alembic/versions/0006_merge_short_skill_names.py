@@ -1,5 +1,3 @@
-"""Founders tagged "AI" and founders tagged "Artificial Intelligence" are now one skill, so they match resumes."""
-
 from alembic import op
 
 revision = "0006"

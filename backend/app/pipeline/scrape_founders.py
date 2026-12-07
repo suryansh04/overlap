@@ -1,9 +1,3 @@
-"""Reads each kept startup's YC page and saves its founders.
-
-YC's robots.txt allows /companies/<slug>. The page carries its data as JSON in a
-`data-page` attribute, so we read that instead of parsing the HTML layout.
-"""
-
 import html
 import json
 import re
@@ -20,7 +14,6 @@ REQUEST_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; proofr-assignment-res
 
 
 def fetch_yc_page_data(yc_url: str) -> dict:
-    """Everything YC shows on a company page: the company, its founders, its launch posts."""
     page = httpx.get(yc_url, headers=REQUEST_HEADERS, timeout=30, follow_redirects=True)
     page.raise_for_status()
     match = re.search(r'data-page="([^"]+)"', page.text)
@@ -32,7 +25,6 @@ def fetch_yc_founders(yc_url: str) -> list[dict]:
 
 
 def founder_page_text(founder: dict) -> str:
-    """The text we keep as the source, so later fact checks can quote it."""
     return f"{founder['full_name']}, {founder.get('title') or ''}\n{founder.get('founder_bio') or ''}".strip()
 
 

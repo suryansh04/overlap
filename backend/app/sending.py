@@ -1,5 +1,5 @@
-"""Demo sending. The brief says never to email real founders, so every email goes to the signed-in
-user's own inbox. The server decides the recipient; nothing the browser sends can change it."""
+# The brief says never to email real founders: every email goes to the signed-in user,
+# and the server picks the recipient, so nothing the browser sends can change it.
 
 import smtplib
 from email.message import EmailMessage
@@ -13,7 +13,6 @@ GMAIL_SMTP_PORT = 465
 
 
 def send_demo_email(user_email: str, founder_name: str, founder_email: str | None, subject: str, body: str) -> str:
-    """Sends the email to the user, labelled with who would get it in real use. Returns the address it went to."""
     if not settings.smtp_user or not settings.smtp_app_password:
         raise HTTPException(status_code=503, detail="The demo sender is not set up yet (SMTP_USER and SMTP_APP_PASSWORD).")
 

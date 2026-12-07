@@ -6,8 +6,8 @@ from app.config import settings
 engine = create_engine(settings.database_url, pool_pre_ping=True)
 
 
+# One transaction per API request: everything in it is saved together, or nothing is.
 def get_db():
-    """One transaction per API request: everything in it is saved together, or nothing is."""
     with engine.begin() as db:
         yield db
 

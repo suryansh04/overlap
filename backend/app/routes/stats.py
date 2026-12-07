@@ -1,5 +1,3 @@
-"""Public numbers for the landing page: how big and how deep our founder database is."""
-
 from fastapi import APIRouter, Depends
 
 from app.db import fetch_all, fetch_one, get_db
@@ -17,8 +15,7 @@ def database_stats(db=Depends(get_db)):
                (select count(*) from person_best_email where confidence = 'verified') as verified_emails,
                (select count(*) from person_best_email where confidence not in ('verified', 'none')) as best_guess_emails
         from people""")
-    # Every startup with a logo, biggest teams first, so the hero badge shows the names visitors most likely know
-    # and the moving logo strip lower down shows them all.
+    # Biggest teams first, so the hero shows the names visitors most likely know.
     featured_startups = fetch_all(db, """
         select organizations.name, startups.logo_url
         from startups join organizations on organizations.id = startups.organization_id

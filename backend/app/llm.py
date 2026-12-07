@@ -39,8 +39,7 @@ def call_provider(url: str, api_key: str, request_body: dict, wait_when_busy: bo
     raise RuntimeError("unreachable")
 
 
-# Groq first, OpenRouter if every Groq model fails. Batch jobs wait out the free per-minute limits;
-# when a person is waiting on screen (wait_when_busy=False), we move to the next model at once instead.
+# Batch jobs wait out the free per-minute limits; when a person is waiting, we try the next model at once.
 def ask_for_json(system_prompt: str, user_prompt: str, wait_when_busy: bool = True) -> dict:
     common_body = {
         "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],

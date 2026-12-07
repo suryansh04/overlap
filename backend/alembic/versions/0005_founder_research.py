@@ -1,5 +1,3 @@
-"""Extra pages about a founder (launch posts, Hacker News, web search), linked to that founder."""
-
 from alembic import op
 
 revision = "0005"

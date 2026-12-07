@@ -1,5 +1,3 @@
-"""Keep the text of each page we read, so facts can be checked against it."""
-
 from alembic import op
 
 revision = "0004"

@@ -1,5 +1,3 @@
-"""Checks the Supabase sign-in token on every request and returns who is calling."""
-
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -23,8 +21,8 @@ def current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_toke
         raise HTTPException(status_code=401, detail="Please sign in again.")
 
     user = {"id": claims["sub"], "email": claims.get("email") or ""}
-    # The first request after sign-up creates the user's profile row, saved at once in its own transaction,
-    # so it stays even if the rest of this request fails. We remember who has one to skip this trip later.
+    # The first request creates the profile row in its own transaction, so it stays even if the request fails.
+    # We remember who has one, to skip this trip to the database later.
     if user["id"] not in users_with_profile:
         with engine.begin() as profile_db:
             profile_db.execute(

@@ -1,8 +1,3 @@
-"""Shared data: startups, founders, their facts and their emails.
-
-Filled by the CLI scripts. Every signed-in user can read it, nobody can change it from the app.
-"""
-
 from alembic import op
 
 revision = "0001"

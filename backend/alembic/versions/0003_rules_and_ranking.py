@@ -1,5 +1,3 @@
-"""Database rules: who can read what, legal stage moves, and the founder ranking."""
-
 from alembic import op
 
 revision = "0003"

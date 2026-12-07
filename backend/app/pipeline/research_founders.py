@@ -1,13 +1,3 @@
-"""Finds more about each founder than their short YC bio:
-
-1. The startup's YC launch posts (already on its YC page, free).
-2. Its "Launch HN" / "Show HN" posts on Hacker News (free API, no key).
-3. A web search for the founder's name and startup (Firecrawl, about 4 credits each).
-
-Each page is linked to the founders it names. Those founders are then marked
-so `extract` reads them again with the new pages.
-"""
-
 import html
 import re
 import time
@@ -38,8 +28,6 @@ def founders_of_startup(db, startup_id: int) -> list[dict]:
 
 
 def is_founder_named(page_text: str, founder: dict, startup_name: str, page_is_by_startup: bool) -> bool:
-    """A startup's own post can say just "Arjun". A random web page must say "Arjun Paul" and the startup's name,
-    so we don't pick up a different person with the same name."""
     lowered_page = page_text.lower()
     first_name, *rest = first_and_last_name(founder["full_name"])
     if page_is_by_startup:

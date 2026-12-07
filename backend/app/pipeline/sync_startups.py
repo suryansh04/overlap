@@ -1,5 +1,3 @@
-"""Loads every active YC startup in India from the public yc-oss dataset."""
-
 import httpx
 from sqlalchemy import text
 

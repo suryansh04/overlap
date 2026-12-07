@@ -1,9 +1,3 @@
-"""Turns free text (a founder bio, a resume) into structured facts we can match on.
-
-Used for founders and for users, so both sides speak the same language:
-same school names, same company names, same skill names.
-"""
-
 import json
 import re
 import unicodedata
@@ -72,7 +66,7 @@ RESUME_FACTS_PROMPT = f"""You read one resume and list every fact we can use to 
 Rules:
 {RESUME_RULES}"""
 
-# Adds many new names in one query. Companies we learn from people are employers, not startups.
+# Companies we learn about from people are employers, not startups.
 ENTITY_INSERT_SQL = {
     "organization": "insert into organizations (name, slug, kind) select name, slug, 'employer' from new_names on conflict (slug) do nothing",
     "institution": "insert into institutions (name, slug) select name, slug from new_names on conflict (slug) do nothing",
@@ -113,30 +107,27 @@ SKILL_FULL_NAMES = {
 EARLIEST_YEAR, LATEST_YEAR = 1950, 2100
 
 
+# PDFs add bullets, odd spaces and symbols that the AI drops when it quotes, so we compare letters and numbers only.
 def normalise_for_matching(value: str) -> str:
-    """'• Built the React + TS UI…' -> 'built the react ts ui'. PDFs add bullets, odd spaces and symbols
-    that the AI often drops when it quotes, so we compare letters and numbers only."""
     folded = spell_out_symbols(unicodedata.normalize("NFKC", value))
     return " ".join(re.findall(r"[a-z0-9]+", folded))
 
 
 def is_quoted_in(evidence: str, source_text: str) -> bool:
-    """The AI must quote the text. If the quote isn't really there, we drop the fact."""
     quote = normalise_for_matching(evidence or "")
     return bool(quote) and quote in normalise_for_matching(source_text)
 
 
+# Names of one or two letters ("Go", "R") are too easy to find by chance ("go-to-market"),
+# so those need a real quote instead.
 def is_named_in(name: str, source_text: str) -> bool:
-    """True when the name itself is written in the text, as whole words. Names of one or two letters ("Go", "R")
-    are too easy to find by chance ("go-to-market"), so those need a real quote instead."""
     normalised_name = normalise_for_matching(name)
     return len(normalised_name) > 2 and f" {normalised_name} " in f" {normalise_for_matching(source_text)} "
 
 
+# Any real line can be quoted, so a skill must be named in the text. Only the broad areas we list may be
+# read from a quote ("Fintech" from a payments job). Short names like "Go" must appear in their quote.
 def is_backed_by_text(key: str, name: str, evidence: str | None, source_text: str) -> bool:
-    """Schools and jobs need a real quote or their name in the text. A skill must be named in the text,
-    because any real line can be quoted; only the broad areas we list may be read from a quote ("Fintech" from a
-    payments job). Short names like "Go" or "R" must appear, with the same capitals, in their quote."""
     has_real_quote = is_quoted_in(evidence, source_text)
     if key != "skills":
         return has_real_quote or is_named_in(name, source_text)
@@ -146,12 +137,10 @@ def is_backed_by_text(key: str, name: str, evidence: str | None, source_text: st
 
 
 def line_naming(name: str, source_text: str) -> str:
-    """The first line of the text that names this fact, or the name itself if it is split across lines."""
     return next((line.strip() for line in source_text.splitlines() if is_named_in(name, line)), name)
 
 
 def clean_year(value) -> int | None:
-    """The AI sometimes answers "2023" or "Present"; we keep only real years."""
     try:
         year = int(str(value).strip()[:4])
     except (TypeError, ValueError):
@@ -163,12 +152,10 @@ def full_skill_name(name: str) -> str:
     return SKILL_FULL_NAMES.get(name.strip().lower(), name.strip())
 
 
-# The field that names each kind of fact. A fact without a name is useless, so we drop it.
 FACT_NAME_FIELDS = {"educations": "institution", "experiences": "organization", "skills": "name"}
 
 
 def same_fact_key(key: str, fact: dict) -> tuple:
-    """Two facts with this same key are one fact said twice."""
     name = make_slug(fact[FACT_NAME_FIELDS[key]])
     if key == "experiences":
         return name, make_slug(fact.get("title") or "")
@@ -178,8 +165,6 @@ def same_fact_key(key: str, fact: dict) -> tuple:
 
 
 def keep_proven_facts(answer: dict, source_text: str) -> dict:
-    """Keeps facts that have a name and are backed by the text: their quote is in it, or their name is.
-    Also tidies years and drops repeats."""
     proven_facts = {}
     for key, name_field in FACT_NAME_FIELDS.items():
         seen_keys = set()
@@ -209,7 +194,6 @@ def keep_proven_facts(answer: dict, source_text: str) -> dict:
 
 
 def extract_facts(person_description: str, source_text: str) -> dict:
-    """Asks the AI for a founder's schools, jobs and skills, and returns only the ones the text backs up."""
     answer = ask_for_json(FOUNDER_FACTS_PROMPT, f"Person: {person_description}\n\nText:\n{source_text}")
     return keep_proven_facts(answer, source_text)
 
@@ -235,9 +219,9 @@ def is_resume_heading(line: str) -> bool:
     return words.lower() in RESUME_HEADINGS or (words.isupper() and any(letter.isalpha() for letter in words))
 
 
+# Code reads the skills section too, so a listed skill is never skipped.
+# 'Data & Infra: PostgreSQL, AWS (EC2, S3)' -> PostgreSQL, AWS, EC2, S3, each with its line as proof.
 def skills_from_skills_section(resume_text: str) -> list[dict]:
-    """Reads the skills section with plain code, so no listed skill is ever skipped.
-    'Data & Infra: PostgreSQL, AWS (EC2, S3)' -> PostgreSQL, AWS, EC2, S3, each with its line as proof."""
     listed_skills = []
     is_in_skills_section = False
     for line in resume_text.splitlines():
@@ -274,7 +258,6 @@ AREAS_IN_TITLES = {
 
 
 def skill_areas_from_titles(reading: dict) -> list[dict]:
-    """'Software Engineering Intern (Backend)' -> Software Engineering and Backend Development, quoting the title."""
     areas = []
     for key, fields in (("experiences", ("title",)), ("educations", ("degree", "field"))):
         for fact in reading.get(key) or []:
@@ -304,7 +287,6 @@ def extract_resume_facts(resume_text: str) -> dict:
 
 
 def expand_short_school_names(name: str) -> str:
-    # 'IIT Delhi' -> 'Indian Institute of Technology Delhi', the name the founder data uses.
     for short_name, full_name in SHORT_SCHOOL_NAMES.items():
         name = re.sub(rf"^{short_name}\b", full_name, name.strip(), flags=re.IGNORECASE)
     return name
@@ -318,9 +300,8 @@ def name_as_stored(entity_type: str, name: str) -> str:
     return name.strip()
 
 
+# Each database trip is slow, so many names are looked up and created in three queries.
 def find_or_create_entities(db, entity_type: str, names: list[str]) -> dict[str, int]:
-    """Ids for many schools, companies or skills at once, creating the new ones. Each database trip is slow,
-    so this takes three queries however many names there are."""
     slug_by_name = {name: make_slug(name_as_stored(entity_type, name)) for name in names}
     params = {"type": entity_type, "slugs": list(set(slug_by_name.values()))}
     id_by_slug = dict(db.execute(text("""

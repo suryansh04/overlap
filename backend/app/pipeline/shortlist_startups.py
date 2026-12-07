@@ -1,10 +1,3 @@
-"""Picks the startups I want to work at.
-
-1. `write_shortlist_csv` applies the rules and writes data/shortlist.csv.
-2. I edit the "keep" column (yes/no) and can add my own reason.
-3. `apply_shortlist_csv` saves those choices to the database.
-"""
-
 import csv
 import re
 from pathlib import Path
@@ -42,7 +35,6 @@ def is_tech_heavy(startup: dict) -> bool:
 
 
 def check_shortlist_rules(startup: dict) -> tuple[bool, str]:
-    """Returns (passes, reason). The reason names the first rule that failed, or why it passed."""
     team_size = startup["team_size"] or 0
     if not MIN_TEAM_SIZE <= team_size <= MAX_TEAM_SIZE:
         return False, f"Team size {team_size} is outside {MIN_TEAM_SIZE} to {MAX_TEAM_SIZE}"

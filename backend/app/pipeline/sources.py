@@ -4,7 +4,6 @@ from sqlalchemy import text
 
 
 def save_source(db, url: str, kind: str, content: str) -> int:
-    """Stores a page we read (or refreshes it) and returns its id, so facts can point back to it."""
     return db.execute(
         text("""
         insert into sources (url, kind, content, content_hash)

@@ -1,9 +1,3 @@
-"""Fills gaps for founders whose YC bio is missing or too short.
-
-Uses Firecrawl's free plan to read the startup's own About page or home page
-(1 credit each). We keep a page only if it names one of the founders.
-"""
-
 import httpx
 from sqlalchemy import text
 

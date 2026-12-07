@@ -26,7 +26,6 @@ CURRENT_CITY_NAMES = {"bangalore": "Bengaluru", "gurgaon": "Gurugram", "bombay":
 KNOWN_TARGET_ROLES = {"engineering", "data", "product", "design", "business", "growth"}
 
 
-# For each kind of fact: its table, the kind of name it holds, and the column with that name's id.
 FACT_TABLES = {
     "education": ("user_educations", "institution", "institution_id"),
     "experience": ("user_experiences", "organization", "organization_id"),
@@ -70,7 +69,7 @@ def tidy_answers(answers: ProfileAnswers) -> dict:
     if "target_roles" in changed_fields:
         changed_fields["target_roles"] = [role for role in changed_fields["target_roles"] or [] if role in KNOWN_TARGET_ROLES]
     if "interests" in changed_fields:
-        # Keeps the first spelling of each interest: "Fintech" and " fintech " are one.
+        # "Fintech" and " fintech " are one interest; the first spelling is kept.
         interests_by_lowercase = {}
         for interest in changed_fields["interests"] or []:
             if interest.strip():
