@@ -66,7 +66,7 @@ Sending is a demo: every email goes to **your own inbox**, never to a founder.
 
 1. **Collect.** 165 active Indian YC startups from [yc-oss](https://github.com/yc-oss/api), cut to 69 by rules and a review by hand, plus 12 recently funded startups from funding news. LinkedIn is not scraped.
 2. **Extract.** An open-weight AI model lists each founder's schools, employers and skills. Code keeps a fact only if its quote is really in the source page.
-3. **Find emails.** Published addresses first, then public GitHub commits, then common patterns checked with a verifier. Unproven addresses are labelled Unconfirmed.
+3. **Find emails.** Published addresses first, then public GitHub commits, then common patterns checked with a verifier, and SignalHire by hand for the few left. Unproven addresses are labelled Unconfirmed.
 4. **Rank.** One SQL function gives points for each shared fact, and shows each point as a reason.
 5. **Write.** The AI writes one paragraph from up to two shared facts, and code rejects invented names, filler and long emails.
 
