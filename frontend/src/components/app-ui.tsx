@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   MailCheck,
@@ -144,15 +145,16 @@ const EMAIL_BADGES: Record<EmailConfidence, { label: string; shortLabel: string;
     shortLabel: 'Verified',
     icon: MailCheck,
     className: 'bg-emerald-50 text-emerald-700',
-    explanation: 'The mail server confirmed this address, or the founder published it.',
+    explanation:
+      'Proven: the founder published it, used it in public GitHub code, or an email checker confirmed the mail server accepts it.',
   },
   catch_all_guess: {
     label: 'Unconfirmed email',
     shortLabel: 'Unconfirmed',
     icon: MailWarning,
-    className: 'bg-amber-50 text-amber-700',
+    className: 'bg-muted text-muted-foreground',
     explanation:
-      "Built from their company's usual email pattern. Their mail server accepts every address, so it can't confirm this one.",
+      "Most likely right, but not proven. It follows the company's usual email pattern or came from a people-search tool, and no check could confirm it, usually because their mail server accepts every address.",
   },
   none: {
     label: 'No email',
@@ -163,16 +165,70 @@ const EMAIL_BADGES: Record<EmailConfidence, { label: string; shortLabel: string;
   },
 }
 
+const EMAIL_TIP_HALF_WIDTH = 132
+// Room the explanation needs below the badge; with less, it opens above.
+const EMAIL_TIP_HEIGHT = 116
+
+// The explanation opens on hover, keyboard focus or a tap, so it works on phones too. It is drawn in
+// document.body, so a table that scrolls sideways cannot cut it off.
 export function EmailBadge({ confidence, isShort = false }: { confidence: EmailConfidence | null; isShort?: boolean }) {
   const badge = EMAIL_BADGES[confidence ?? 'none']
+  const badgeRef = useRef<HTMLButtonElement>(null)
+  const tipId = useId()
+  const [tipPosition, setTipPosition] = useState<{ top?: number; bottom?: number; left: number } | null>(null)
+
+  const showTip = () => {
+    const box = badgeRef.current?.getBoundingClientRect()
+    if (!box) return
+    const opensAbove = box.bottom + EMAIL_TIP_HEIGHT > window.innerHeight
+    const center = box.left + box.width / 2
+    setTipPosition({
+      ...(opensAbove ? { bottom: window.innerHeight - box.top + 6 } : { top: box.bottom + 6 }),
+      left: Math.min(Math.max(center, EMAIL_TIP_HALF_WIDTH + 8), window.innerWidth - EMAIL_TIP_HALF_WIDTH - 8),
+    })
+  }
+  const hideTip = () => setTipPosition(null)
+
+  useEffect(() => {
+    if (!tipPosition) return
+    window.addEventListener('scroll', hideTip, { capture: true, passive: true })
+    return () => window.removeEventListener('scroll', hideTip, true)
+  }, [tipPosition])
+
   return (
-    <span
-      title={badge.explanation}
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${badge.className}`}
-    >
-      <badge.icon className="size-3.5 shrink-0" />
-      {isShort ? badge.shortLabel : badge.label}
-    </span>
+    <>
+      <button
+        ref={badgeRef}
+        type="button"
+        aria-describedby={tipPosition ? tipId : undefined}
+        onMouseEnter={showTip}
+        onMouseLeave={hideTip}
+        onFocus={showTip}
+        onBlur={hideTip}
+        onKeyDown={(event) => event.key === 'Escape' && hideTip()}
+        // A tap shows the explanation instead of opening the founder's row.
+        onClick={(event) => {
+          event.stopPropagation()
+          showTip()
+        }}
+        className={`inline-flex cursor-help items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${badge.className}`}
+      >
+        <badge.icon className="size-3.5 shrink-0" />
+        {isShort ? badge.shortLabel : badge.label}
+      </button>
+      {tipPosition &&
+        createPortal(
+          <span
+            id={tipId}
+            role="tooltip"
+            style={{ ...tipPosition, width: EMAIL_TIP_HALF_WIDTH * 2 }}
+            className="pointer-events-none fixed z-50 -translate-x-1/2 rounded-xl bg-foreground px-3 py-2 text-xs leading-relaxed text-background shadow-lg"
+          >
+            {badge.explanation}
+          </span>,
+          document.body,
+        )}
+    </>
   )
 }
 
