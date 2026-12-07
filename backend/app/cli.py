@@ -2,6 +2,7 @@ import argparse
 
 from app.pipeline.enrich_founders import enrich_founders
 from app.pipeline.extract_founder_facts import extract_founder_facts
+from app.pipeline.import_found_emails import import_found_emails
 from app.pipeline.import_funded_startups import import_funded_startups
 from app.pipeline.research_founders import research_founders
 from app.pipeline.resolve_emails import resolve_emails
@@ -26,6 +27,8 @@ def main():
     commands.add_parser("extract", help="Pull schools, employers and skills out of founder bios (AI)")
     emails = commands.add_parser("resolve-emails", help="Find founder emails: free steps for all, verifier for a sample")
     emails.add_argument("--verify", type=int, default=40, help="How many founders to check with the verifier")
+    found = commands.add_parser("import-found-emails", help="Load work emails found elsewhere (e.g. SignalHire), after a check")
+    found.add_argument("csv_path", help="A CSV with full_name, startup and email columns")
     commands.add_parser("rerank", help="Rank founders again for every user, after new founders are added")
 
     args = parser.parse_args()
@@ -45,6 +48,8 @@ def main():
         extract_founder_facts()
     elif args.command == "resolve-emails":
         resolve_emails(args.verify)
+    elif args.command == "import-found-emails":
+        import_found_emails(args.csv_path)
     elif args.command == "rerank":
         refresh_all_rankings()
 

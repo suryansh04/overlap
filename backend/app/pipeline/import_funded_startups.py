@@ -10,7 +10,7 @@ from app.text_utils import domain_from_website, make_slug
 
 # Indian startups that raised money recently, picked by hand from a research sheet: each has a named round,
 # a news report or the company's own announcement, an India base and named founders.
-FUNDED_STARTUPS_CSV = Path(__file__).resolve().parents[2] / "data" / "funded_startups.csv"
+FUNDED_STARTUPS_CSV = Path(__file__).resolve().parents[3] / "data" / "funded_startups.csv"
 LOGO_URL = "https://www.google.com/s2/favicons?domain={domain}&sz=128"
 
 

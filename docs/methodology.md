@@ -23,7 +23,7 @@ The flow is: sign in (Google or email) → upload resume → check "What we read
 | Funded startups | A research sheet of recently funded Indian startups, cut to the 12 most credible: a named round, a news report (TechCrunch, Inc42, YourStory) or the company's own announcement, an India base and named founders. Every link was opened before import. | 12 startups, 16 founders |
 | Founders | Each company's YC page (allowed by YC's robots.txt; founders are in the page's JSON) | 135 YC founders, 117 with a bio |
 | Extra pages | YC launch posts (28), Hacker News (4), web search results about the founder (279), company About pages for thin profiles (5, Firecrawl) | 385 source pages, each stored with its text |
-| Facts | Open-weight model extracts schools, employers and skills with a quote; code keeps only quotes found in the page | 132 of 151 founders with facts: 106 educations, 162 jobs, 495 skills |
+| Facts | Open-weight model extracts schools, employers and skills with a quote; code keeps only quotes found in the page | 132 of 152 founders with facts: 106 educations, 162 jobs, 495 skills |
 
 I did not scrape LinkedIn (its terms forbid it); the LinkedIn URL from YC is stored as a link only. Names are normalised so both sides speak the same language: "IIT Bombay" becomes "Indian Institute of Technology Bombay", "AI" becomes "Artificial Intelligence", and C++, C# and C stay three different skills.
 
@@ -36,12 +36,13 @@ For each founder, stop at the first good answer:
 3. **Domain check:** does the domain receive email at all (MX record)? 66 of 67 domains do. Websites that are an app-store or social page are not used as a domain, and one startup that moved domain was updated.
 4. **Catch-all check:** one made-up address per domain goes to the verifier. If the server accepts it, it accepts everything, so checks prove nothing there. 40 of 66 domains are catch-all; their founders get the most common pattern as an "unconfirmed" address and no more checks are spent.
 5. **Pattern guesses**, most common first (first@, first.last@, flast@, …, plus both parts of two-word first names such as "Sri Teja"), checked with MyEmailVerifier until the first "valid". The free plan allows 100 checks a day, so I verified a sample, richest profiles first.
+6. **SignalHire, by hand, for the founders still left:** I looked up the 13 founders with no address. Only work addresses were loaded, each checked with the verifier first (4 valid; 2 could not be proven and are shown as unconfirmed). Personal Gmail or Yahoo addresses were left out, because the app shows every founder's address to its users. SignalHire also showed a third Zeo Route Planner co-founder, Nimit Mehra (listed on YC's page), who was added.
 
 | Result | Founders |
 |---|---|
-| Verified (valid, published or GitHub) | 59 |
-| Unconfirmed (catch-all domain) | 79 |
-| None | 13 |
+| Verified (valid, published, GitHub or a checked SignalHire address) | 63 |
+| Unconfirmed (catch-all domain, or found but not provable) | 81 |
+| None | 8 |
 
 124 verifier checks were used: 38 valid, 73 invalid, 13 unknown (an "unknown" is checked again on the next run). The app shows the confidence next to every address, so the user knows which emails are proven. I did not check addresses over SMTP myself: most networks block port 25, and it looks like abuse to mail servers.
 
@@ -68,7 +69,7 @@ For each founder, stop at the first good answer:
 - **Backend:** FastAPI (Python), SQLAlchemy 2, Alembic migrations in plain SQL.
 - **Database and auth:** Supabase Postgres and Supabase Auth. Row-level security protects every user table. A trigger only lets a conversation move forward (moving back needs an explicit "reopen"). Ranking is one SQL function.
 - **Hosting:** Vercel (frontend), Render free tier (API), UptimeRobot pinging `/health` so the free server stays awake.
-- **Data scripts:** a CLI in the backend (`sync`, `shortlist`, `scrape`, `import-funded`, `enrich`, `research`, `extract`, `resolve-emails`, `rerank`), run by me, not by users.
+- **Data scripts:** a CLI in the backend (`sync`, `shortlist`, `scrape`, `import-funded`, `enrich`, `research`, `extract`, `resolve-emails`, `import-found-emails`, `rerank`), run by me, not by users.
 - **Safety:** the server picks the recipient of every email (the signed-in user), so nothing the browser sends can reach a founder. Sending is claimed in the database first, so a double click sends once.
 
 ## Costs
@@ -91,7 +92,7 @@ Free-tier limits set the speed instead of the price: 100 verifier checks a day m
 
 - **Mostly YC.** Clean, public and legal data. 12 recently funded startups from news were added by hand; a regular feed of funding news is the next step.
 - **Thin profiles.** About 1 in 8 founders has no bio, and a few have no facts at all; they still rank on interests, city and hiring.
-- **Unconfirmed emails.** 79 founders are at catch-all domains, where no check can prove an address. The app labels them clearly instead of pretending.
+- **Unconfirmed emails.** 81 founders have an address no check can prove (mostly catch-all domains). The app labels them clearly instead of pretending.
 - **Points, not meaning.** Ranking counts shared facts; it does not see that "payments" and "fintech" are related.
 - **Demo sending.** Emails come from a shared demo address (through Brevo) and go only to the user. Sending from the user's own Gmail was designed (Google sign-in with send permission) but cut for time (DECISION D-14).
 - **Free-tier speed.** The free AI and verifier limits slow down large runs; the API stays responsive by skipping busy models and falling back to code.
