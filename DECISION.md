@@ -116,7 +116,7 @@ The main decisions behind Overlap. Each one gives the question, the options that
 
 **Choice:** Option 2.
 
-**Why:** An AI can invent facts. Code rejects any name that is not in the facts, filler words, anything about the sender, and emails over 120 words. After three failed tries, a plain template built from the facts is used.
+**Why:** An AI can invent facts. Code rejects any name that is not in the facts, filler words, a paragraph that uses no shared fact, and emails over 120 words. The AI is also told to say nothing about the sender. After three failed tries, a plain template built from the facts is used.
 
 **Cost:** The emails are a little less free in style.
 
