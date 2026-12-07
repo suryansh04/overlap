@@ -170,7 +170,7 @@ function SkyBackground() {
       <img
         src={BACKGROUND_IMAGE}
         alt=""
-        className="absolute inset-x-0 bottom-0 -z-10 h-[62%] w-full object-cover object-top mask-[linear-gradient(to_bottom,transparent,black_25%)] sm:inset-0 sm:h-full sm:mask-none"
+        className="absolute inset-x-0 bottom-0 -z-10 h-[62%] w-full object-cover object-bottom mask-[linear-gradient(to_bottom,transparent,black_25%)] sm:inset-0 sm:h-full sm:mask-none"
       />
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_55%_45%_at_50%_32%,rgba(255,255,255,0.55),transparent_75%)]" />
     </>
