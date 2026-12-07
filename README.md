@@ -135,7 +135,3 @@ data/
 render.yaml               how Render runs the API
 DECISION.md               the main decisions and their trade-offs
 ```
-
-## License
-
-Copyright © 2026 Suryansh Pratap Singh. All rights reserved. The source is public to read; it is not licensed for reuse.
