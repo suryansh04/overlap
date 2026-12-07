@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { motion, type Variants } from 'motion/react'
-import { ArrowLeft, ArrowRight, MailCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, EyeOff, MailCheck } from 'lucide-react'
 import { Link, Navigate, useLocation } from 'react-router'
 
 import { inkPillButton, textFieldClass, Wordmark } from '@/components/brand'
@@ -10,6 +10,8 @@ import { supabase } from '@/lib/supabase'
 const AUTH_IMAGE = '/images/auth-paper-plane.webp'
 const MIN_PASSWORD_LENGTH = 8
 const FIRST_APP_PAGE = '/dashboard'
+// A brand-new account has no profile yet, so it goes straight to setting one up.
+const NEW_ACCOUNT_PAGE = '/onboarding'
 
 const AUTH_PAGE_TEXT = {
   'sign-up': {
@@ -46,12 +48,19 @@ const formItemVariants: Variants = {
 export default function AuthPage({ mode }: { mode: AuthMode }) {
   const { session } = useAuthSession()
   const location = useLocation()
-  if (session) return <Navigate to={location.state?.returnTo ?? FIRST_APP_PAGE} replace />
+  if (session) return <Navigate to={location.state?.returnTo ?? (mode === 'sign-up' ? NEW_ACCOUNT_PAGE : FIRST_APP_PAGE)} replace />
 
   return (
     <div className="flex min-h-svh flex-col bg-linear-to-b from-white to-mist text-ink lg:flex-row">
       <AuthPicturePanel />
-      <main className="flex flex-1 items-center justify-center px-5 py-12 sm:px-9 lg:py-16">
+      <main className="relative flex flex-1 flex-col items-center justify-center px-5 pt-16 pb-12 sm:px-9 lg:py-24">
+        <Link
+          to="/"
+          className="absolute top-5 left-5 flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-ink/65 transition hover:bg-ink/5 hover:text-ink sm:left-9 lg:top-10"
+        >
+          <ArrowLeft className="size-4" />
+          Back to home
+        </Link>
         {/* The key resets the form when switching between sign in and sign up. */}
         <AuthForm key={mode} mode={mode} />
       </main>
@@ -67,13 +76,7 @@ function AuthPicturePanel() {
         alt=""
         className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_15%] lg:object-center"
       />
-      <div className="flex items-center justify-between">
-        <Wordmark />
-        <Link to="/" className="flex items-center gap-1.5 text-sm font-medium text-ink/80 transition hover:text-ink">
-          <ArrowLeft className="size-4" />
-          Back to home
-        </Link>
-      </div>
+      <Wordmark />
       <div className="hidden lg:block lg:pb-[24svh]">
         <h1 className="max-w-md font-heading text-6xl leading-[1.02] tracking-tight text-balance">
           Your first <em className="text-sky-deep">good</em> cold email starts here
@@ -91,6 +94,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [isPasswordShown, setIsPasswordShown] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [emailAwaitingConfirmation, setEmailAwaitingConfirmation] = useState('')
@@ -199,16 +203,27 @@ function AuthForm({ mode }: { mode: AuthMode }) {
         </motion.label>
         <motion.label variants={formItemVariants} className="flex flex-col gap-1.5 text-sm font-medium">
           Password
-          <input
-            required
-            type="password"
-            minLength={MIN_PASSWORD_LENGTH}
-            autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder={mode === 'sign-up' ? `At least ${MIN_PASSWORD_LENGTH} characters` : 'Your password'}
-            className={textFieldClass}
-          />
+          <span className="relative">
+            <input
+              required
+              type={isPasswordShown ? 'text' : 'password'}
+              minLength={MIN_PASSWORD_LENGTH}
+              autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder={mode === 'sign-up' ? `At least ${MIN_PASSWORD_LENGTH} characters` : 'Your password'}
+              className={`${textFieldClass} pr-12`}
+            />
+            <button
+              type="button"
+              onClick={() => setIsPasswordShown((isShown) => !isShown)}
+              aria-label={isPasswordShown ? 'Hide password' : 'Show password'}
+              aria-pressed={isPasswordShown}
+              className="absolute inset-y-0 right-1.5 my-auto grid size-9 place-items-center rounded-md text-ink/45 transition hover:bg-ink/5 hover:text-ink"
+            >
+              {isPasswordShown ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
+            </button>
+          </span>
         </motion.label>
 
         {errorMessage && (

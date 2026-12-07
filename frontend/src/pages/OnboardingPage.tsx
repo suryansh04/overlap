@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type DragEvent, type FormEv
 import { AnimatePresence, motion } from 'motion/react'
 import { useLenis } from 'lenis/react'
 import { ArrowLeft, ArrowRight, Check, FileText, LoaderCircle, Plus, UploadCloud, X } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 import { inkPillButton, textFieldClass, Wordmark } from '@/components/brand'
 import { useProfile, type FactKind, type Profile, type ProfileFact } from '@/hooks/use-profile'
@@ -32,7 +32,16 @@ const ROLE_OPTIONS = [
 ]
 // The most common startup tags in our data. Picking one of these gives the best chance of a match.
 const POPULAR_INTERESTS = ['Fintech', 'AI', 'SaaS', 'B2B', 'Education', 'Healthcare', 'Consumer', 'Marketplace', 'Payments', 'E-commerce', 'Insurance', 'Crypto / Web3', 'Recruiting', 'Productivity']
-const POPULAR_CITIES = ['Bengaluru', 'Delhi', 'Gurugram', 'Mumbai', 'Hyderabad', 'Pune']
+// Startup hubs first: they show before anything is typed.
+const KNOWN_CITIES = [
+  'Bengaluru', 'Delhi', 'Gurugram', 'Mumbai', 'Hyderabad', 'Pune', 'Noida', 'Chennai', 'Kolkata', 'Ahmedabad',
+  'Jaipur', 'Chandigarh', 'Kochi', 'Indore', 'Lucknow', 'Bhopal', 'Coimbatore', 'Thiruvananthapuram', 'Nagpur',
+  'Surat', 'Vadodara', 'Patna', 'Bhubaneswar', 'Guwahati', 'Dehradun', 'Mysuru', 'Visakhapatnam', 'Kanpur',
+  'Ranchi', 'Goa', 'Vijayawada', 'Mangaluru', 'Nashik', 'Raipur', 'Ludhiana', 'Agra', 'Varanasi', 'Prayagraj',
+  'Jodhpur', 'Udaipur', 'Srinagar', 'Jammu', 'Amritsar', 'Madurai', 'Tiruchirappalli', 'Hubballi', 'Belagavi',
+  'San Francisco', 'New York', 'London', 'Singapore', 'Dubai',
+]
+const CITIES_SHOWN = 6
 
 const secondaryButtonClass =
   'inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-ink/10 bg-white px-6 text-sm font-medium shadow-xs transition hover:bg-mist active:scale-[0.96]'
@@ -63,9 +72,16 @@ export default function OnboardingPage() {
             Step <span className="font-medium text-ink">{stepIndex + 1}</span> of {ONBOARDING_STEPS.length}
           </p>
           <span className="h-4 w-px bg-ink/15" />
-          <button type="button" onClick={signOut} className="transition hover:text-ink">
-            Sign out
-          </button>
+          {/* People who came from Settings to edit their profile can leave without going through every step. */}
+          {profile?.onboarded_at ? (
+            <Link to={PAGE_AFTER_ONBOARDING} className="transition hover:text-ink">
+              Back to app
+            </Link>
+          ) : (
+            <button type="button" onClick={signOut} className="transition hover:text-ink">
+              Sign out
+            </button>
+          )}
         </div>
       </header>
 
@@ -222,7 +238,10 @@ function ResumeStep({
           event.preventDefault()
           setIsDraggingFile(true)
         }}
-        onDragLeave={() => setIsDraggingFile(false)}
+        onDragLeave={(event) => {
+          // Moving over the text inside the box also fires this; only leaving the box counts.
+          if (!event.currentTarget.contains(event.relatedTarget as Node)) setIsDraggingFile(false)
+        }}
         onDrop={dropResume}
         className={`mt-8 flex min-h-64 cursor-pointer flex-col items-center justify-center gap-4 rounded-3xl border-2 border-dashed bg-white/70 px-6 py-10 text-center transition focus-within:border-sky focus-within:ring-4 focus-within:ring-sky/15 ${
           isDraggingFile ? 'border-sky bg-sky/5' : 'border-ink/15 hover:border-sky/60'
@@ -563,7 +582,7 @@ function FactAdder({
           id={listId}
           role="listbox"
           data-lenis-prevent
-          className="absolute inset-x-0 top-full z-20 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-ink/10 bg-white p-1.5 shadow-xl"
+          className="absolute inset-x-0 top-full z-20 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-ink/10 bg-white p-1 shadow-xl"
         >
           {isSearching && (
             <li className="flex items-center gap-2 px-3 py-2.5 text-sm text-ink/50">
@@ -660,19 +679,8 @@ function QuestionsStep({
         </label>
 
         <div className="grid gap-7 sm:grid-cols-2 sm:gap-5">
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Where did you grow up?
-            <input value={grewUp} onChange={(event) => setGrewUp(event.target.value)} placeholder="Jaipur" className={textFieldClass} />
-          </label>
-          <div className="flex flex-col gap-1.5 text-sm font-medium">
-            <label htmlFor="lives-in">Which city do you live in now?</label>
-            <input id="lives-in" value={livesIn} onChange={(event) => setLivesIn(event.target.value)} placeholder="Bengaluru" className={textFieldClass} />
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {POPULAR_CITIES.map((city) => (
-                <ChoiceChip key={city} label={city} isPicked={livesIn === city} onToggle={() => setLivesIn(livesIn === city ? '' : city)} size="small" />
-              ))}
-            </div>
-          </div>
+          <CityField id="grew-up" label="Where did you grow up?" value={grewUp} onChange={setGrewUp} placeholder="Jaipur" />
+          <CityField id="lives-in" label="Which city do you live in now?" value={livesIn} onChange={setLivesIn} placeholder="Bengaluru" />
         </div>
 
         <ChipQuestion question="Which roles are you looking for?" hint="Pick any.">
@@ -712,6 +720,101 @@ function QuestionsStep({
   )
 }
 
+// Suggests cities while typing, but any city can still be typed in full.
+function CityField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (city: string) => void
+  placeholder: string
+}) {
+  const [isListOpen, setIsListOpen] = useState(false)
+  const [highlightedIndex, setHighlightedIndex] = useState(0)
+  const searchText = value.trim().toLowerCase()
+  const matchingCities = KNOWN_CITIES.filter((city) => city.toLowerCase().includes(searchText))
+    .sort((first, second) => Number(!first.toLowerCase().startsWith(searchText)) - Number(!second.toLowerCase().startsWith(searchText)))
+    .slice(0, CITIES_SHOWN)
+  const isExactCity = matchingCities.some((city) => city.toLowerCase() === searchText)
+  const showList = isListOpen && matchingCities.length > 0 && !isExactCity
+  const listId = `${id}-cities`
+
+  function pickCity(city: string) {
+    onChange(city)
+    setIsListOpen(false)
+  }
+
+  function moveThroughCities(event: KeyboardEvent<HTMLInputElement>) {
+    if (!showList) return
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setHighlightedIndex((highlightedIndex + step + matchingCities.length) % matchingCities.length)
+    } else if (event.key === 'Enter') {
+      // Enter picks the city; it must not send the whole form.
+      event.preventDefault()
+      pickCity(matchingCities[Math.min(highlightedIndex, matchingCities.length - 1)])
+    } else if (event.key === 'Escape') {
+      setIsListOpen(false)
+    }
+  }
+
+  return (
+    <div className="relative flex flex-col gap-1.5 text-sm font-medium">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value)
+          setIsListOpen(true)
+          setHighlightedIndex(0)
+        }}
+        onFocus={() => setIsListOpen(true)}
+        onBlur={() => setIsListOpen(false)}
+        onKeyDown={moveThroughCities}
+        placeholder={placeholder}
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        autoComplete="off"
+        className={textFieldClass}
+      />
+      {showList && (
+        <ul
+          id={listId}
+          role="listbox"
+          data-lenis-prevent
+          className="absolute inset-x-0 top-full z-20 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-ink/10 bg-white p-1 font-normal shadow-xl"
+        >
+          {matchingCities.map((city, index) => (
+            <li
+              key={city}
+              role="option"
+              aria-selected={index === highlightedIndex}
+              // mousedown, not click, so the list does not close (on blur) before the pick happens.
+              onMouseDown={(event) => {
+                event.preventDefault()
+                pickCity(city)
+              }}
+              onMouseEnter={() => setHighlightedIndex(index)}
+              className={`cursor-pointer rounded-xl px-3 py-2.5 ${index === highlightedIndex ? 'bg-mist' : ''}`}
+            >
+              {city}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 const toggleInList = (list: string[], value: string) =>
   list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
 
@@ -726,17 +829,17 @@ function ChipQuestion({ question, hint, children }: { question: string; hint: st
   )
 }
 
-function ChoiceChip({ label, isPicked, onToggle, size = 'regular' }: { label: string; isPicked: boolean; onToggle: () => void; size?: 'regular' | 'small' }) {
+function ChoiceChip({ label, isPicked, onToggle }: { label: string; isPicked: boolean; onToggle: () => void }) {
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-pressed={isPicked}
-      className={`inline-flex items-center gap-1.5 rounded-full border font-normal transition active:scale-[0.96] ${
-        size === 'small' ? 'h-8 px-3 text-xs' : 'h-10 px-4 text-sm'
-      } ${isPicked ? 'border-sky bg-sky/10 text-sky-deep' : 'border-ink/10 bg-white text-ink/75 hover:border-ink/25'}`}
+      className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-normal transition active:scale-[0.96] ${
+        isPicked ? 'border-sky bg-sky/10 text-sky-deep' : 'border-ink/10 bg-white text-ink/75 hover:border-ink/25'
+      }`}
     >
-      {isPicked && size === 'regular' && <Check className="size-3.5" />}
+      {isPicked && <Check className="size-3.5" />}
       {label}
     </button>
   )
