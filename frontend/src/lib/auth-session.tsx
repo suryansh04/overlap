@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 
 import { supabase } from '@/lib/supabase'
@@ -25,5 +25,5 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 }
 
 export function useAuthSession() {
-  return useContext(AuthSessionContext)
+  return use(AuthSessionContext)
 }

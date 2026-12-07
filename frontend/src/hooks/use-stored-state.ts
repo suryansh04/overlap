@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 export function useStoredState<Value extends string>(
   storageKey: string,
@@ -10,9 +10,10 @@ export function useStoredState<Value extends string>(
     return savedValue !== null && isAllowedValue(savedValue) ? savedValue : readDefaultValue()
   })
 
-  useEffect(() => {
-    localStorage.setItem(storageKey, value)
-  }, [storageKey, value])
+  function setAndStoreValue(newValue: Value) {
+    localStorage.setItem(storageKey, newValue)
+    setValue(newValue)
+  }
 
-  return [value, setValue] as const
+  return [value, setAndStoreValue] as const
 }

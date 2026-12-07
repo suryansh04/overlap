@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   KanbanSquare,
@@ -105,7 +105,10 @@ export function AppShell() {
       <div className="min-w-0 flex-1">
         <TopBar onOpenMenu={() => setIsMobileMenuOpen(true)} />
         <main className="px-4 py-6 md:px-8 md:py-10">
-          <Outlet />
+          {/* Pages load on demand; this keeps the menu on screen while the next one arrives. */}
+          <Suspense>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

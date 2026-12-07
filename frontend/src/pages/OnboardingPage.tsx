@@ -44,9 +44,10 @@ export default function OnboardingPage() {
   const navigate = useNavigate()
 
   // A new step starts at the top, even if the button was at the bottom of a long page.
-  useEffect(() => {
+  function goToStep(newStepIndex: number) {
+    setStepIndex(newStepIndex)
     lenis?.scrollTo(0, { immediate: true })
-  }, [stepIndex, lenis])
+  }
 
   async function signOut() {
     await supabase.auth.signOut()
@@ -92,17 +93,17 @@ export default function OnboardingPage() {
               className="mt-10 sm:mt-14"
             >
               {stepIndex === 0 && (
-                <ResumeStep profile={profile} onProfileChange={setProfile} onContinue={() => setStepIndex(1)} />
+                <ResumeStep profile={profile} onProfileChange={setProfile} onContinue={() => goToStep(1)} />
               )}
               {stepIndex === 1 && (
                 <FactsStep
                   profile={profile}
                   onProfileChange={setProfile}
-                  onBack={() => setStepIndex(0)}
-                  onContinue={() => setStepIndex(2)}
+                  onBack={() => goToStep(0)}
+                  onContinue={() => goToStep(2)}
                 />
               )}
-              {stepIndex === 2 && <QuestionsStep profile={profile} onBack={() => setStepIndex(1)} />}
+              {stepIndex === 2 && <QuestionsStep profile={profile} onBack={() => goToStep(1)} />}
             </motion.section>
           </AnimatePresence>
         )}
@@ -658,7 +659,7 @@ function QuestionsStep({ profile, onBack }: { profile: Profile; onBack: () => vo
             <input id="lives-in" value={livesIn} onChange={(event) => setLivesIn(event.target.value)} placeholder="Bengaluru" className={textFieldClass} />
             <div className="mt-1 flex flex-wrap gap-1.5">
               {POPULAR_CITIES.map((city) => (
-                <ChoiceChip key={city} label={city} isPicked={livesIn === city} onToggle={() => setLivesIn(livesIn === city ? '' : city)} isSmall />
+                <ChoiceChip key={city} label={city} isPicked={livesIn === city} onToggle={() => setLivesIn(livesIn === city ? '' : city)} size="small" />
               ))}
             </div>
           </div>
@@ -715,17 +716,17 @@ function ChipQuestion({ question, hint, children }: { question: string; hint: st
   )
 }
 
-function ChoiceChip({ label, isPicked, onToggle, isSmall = false }: { label: string; isPicked: boolean; onToggle: () => void; isSmall?: boolean }) {
+function ChoiceChip({ label, isPicked, onToggle, size = 'regular' }: { label: string; isPicked: boolean; onToggle: () => void; size?: 'regular' | 'small' }) {
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-pressed={isPicked}
       className={`inline-flex items-center gap-1.5 rounded-full border font-normal transition active:scale-[0.96] ${
-        isSmall ? 'h-8 px-3 text-xs' : 'h-10 px-4 text-sm'
+        size === 'small' ? 'h-8 px-3 text-xs' : 'h-10 px-4 text-sm'
       } ${isPicked ? 'border-sky bg-sky/10 text-sky-deep' : 'border-ink/10 bg-white text-ink/75 hover:border-ink/25'}`}
     >
-      {isPicked && !isSmall && <Check className="size-3.5" />}
+      {isPicked && size === 'regular' && <Check className="size-3.5" />}
       {label}
     </button>
   )

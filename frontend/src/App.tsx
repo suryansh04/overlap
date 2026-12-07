@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { ReactLenis, useLenis } from 'lenis/react'
 import 'lenis/dist/lenis.css'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
@@ -7,10 +7,12 @@ import { APP_PAGES, AppShell } from '@/components/app-shell'
 import { RequireOnboarding } from '@/components/require-onboarding'
 import { RequireSignIn } from '@/components/require-sign-in'
 import { AuthSessionProvider } from '@/lib/auth-session'
-import AppPagePlaceholder from '@/pages/AppPagePlaceholder'
-import AuthPage from '@/pages/AuthPage'
-import LandingPage from '@/pages/LandingPage'
-import OnboardingPage from '@/pages/OnboardingPage'
+
+// Each page is downloaded only when it is opened, so the homepage loads without the app's code.
+const AppPagePlaceholder = lazy(() => import('@/pages/AppPagePlaceholder'))
+const AuthPage = lazy(() => import('@/pages/AuthPage'))
+const LandingPage = lazy(() => import('@/pages/LandingPage'))
+const OnboardingPage = lazy(() => import('@/pages/OnboardingPage'))
 
 export default function App() {
   return (
@@ -18,22 +20,24 @@ export default function App() {
       <AuthSessionProvider>
         <BrowserRouter>
           <ScrollToTopOnPageChange />
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/sign-in" element={<AuthPage mode="sign-in" />} />
-            <Route path="/sign-up" element={<AuthPage mode="sign-up" />} />
-            <Route element={<RequireSignIn />}>
-              <Route path="/onboarding" element={<OnboardingPage />} />
-              <Route element={<RequireOnboarding />}>
-                <Route element={<AppShell />}>
-                  {APP_PAGES.map((page) => (
-                    <Route key={page.path} path={page.path} element={<AppPagePlaceholder page={page} />} />
-                  ))}
+          <Suspense>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/sign-in" element={<AuthPage mode="sign-in" />} />
+              <Route path="/sign-up" element={<AuthPage mode="sign-up" />} />
+              <Route element={<RequireSignIn />}>
+                <Route path="/onboarding" element={<OnboardingPage />} />
+                <Route element={<RequireOnboarding />}>
+                  <Route element={<AppShell />}>
+                    {APP_PAGES.map((page) => (
+                      <Route key={page.path} path={page.path} element={<AppPagePlaceholder page={page} />} />
+                    ))}
+                  </Route>
                 </Route>
               </Route>
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </AuthSessionProvider>
     </ReactLenis>
