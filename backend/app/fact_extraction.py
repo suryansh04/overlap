@@ -291,11 +291,10 @@ def skill_areas_from_titles(reading: dict) -> list[dict]:
 
 
 def extract_resume_facts(resume_text: str) -> dict:
-    """The AI reads the whole resume; the skills section is also read by code, so a listed skill is never skipped."""
-    # It is one resume per user, so we let the AI think harder than for the founder batch.
-    # If every free AI is busy, we still keep what code can read; the user adds the rest on the next screen.
+    # The skills section is also read by code, so a listed skill is never skipped. If every free AI is busy,
+    # we still keep what code can read, and the user adds the rest on the next screen.
     try:
-        ai_reading = ask_for_json(RESUME_FACTS_PROMPT, f"Resume:\n{resume_text}")
+        ai_reading = ask_for_json(RESUME_FACTS_PROMPT, f"Resume:\n{resume_text}", wait_when_busy=False)
     except RuntimeError:
         ai_reading = {}
     ai_reading["skills"] = (

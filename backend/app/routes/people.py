@@ -1,6 +1,4 @@
-"""Founders ranked for the signed-in user, and one founder's full profile (the dossier)."""
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.auth import current_user
 from app.db import fetch_all, fetch_one, get_db
@@ -10,6 +8,8 @@ router = APIRouter(prefix="/people", tags=["people"])
 
 # Daily suggestions skip people already contacted, and show at most this many founders per startup.
 MAX_SUGGESTIONS_PER_STARTUP = 2
+MAX_SUGGESTIONS = 50
+MAX_SEARCH_CHARS = 100
 
 RANKED_PEOPLE_SQL = """
     select matches.rank, matches.score, matches.reasons,
@@ -46,13 +46,18 @@ def ranked_people(db, user_id: str, search: str | None, hiring_only: bool) -> li
 
 
 @router.get("")
-def list_people(search: str | None = None, hiring_only: bool = False, user=Depends(current_user), db=Depends(get_db)):
-    return ranked_people(db, user["id"], search, hiring_only)
+def list_people(
+    search: str | None = Query(default=None, max_length=MAX_SEARCH_CHARS),
+    hiring_only: bool = False,
+    user=Depends(current_user),
+    db=Depends(get_db),
+):
+    return ranked_people(db, user["id"], (search or "").strip() or None, hiring_only)
 
 
 @router.get("/suggested")
-def suggested_today(limit: int = 10, user=Depends(current_user), db=Depends(get_db)):
-    """The best founders the user has not emailed yet, at most 2 per startup, so the list stays varied."""
+def suggested_today(limit: int = Query(default=10, ge=1, le=MAX_SUGGESTIONS), user=Depends(current_user), db=Depends(get_db)):
+    # The best founders the user has not emailed yet, at most 2 per startup, so the list stays varied.
     suggestions, picks_per_startup = [], {}
     for person in ranked_people(db, user["id"], None, False):
         if person["stage"] not in (None, "drafted"):

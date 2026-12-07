@@ -22,7 +22,8 @@ def send_demo_email(user_email: str, founder_name: str, founder_email: str | Non
     message["From"] = f"Overlap (demo) <{settings.smtp_user}>"
     message["To"] = user_email
     message["Reply-To"] = user_email
-    message["Subject"] = f"[Demo → {real_recipient}] {subject}"
+    # A line break in a header would let text become a new header, so the subject is kept on one line.
+    message["Subject"] = " ".join(f"[Demo → {real_recipient}] {subject}".split())
     message.set_content(
         f"{body}\n\n---\nDemo mode: this email was sent to you, not to the founder. "
         f"In real use it would go to {founder_name} <{real_recipient}>."

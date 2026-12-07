@@ -1,61 +1,66 @@
-"""Email drafts: write them, edit them, write them again, and send them (demo mode)."""
-
 import json
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from app.auth import current_user
-from app.db import fetch_one, get_db
+from app.db import fetch_all, fetch_one, get_db
 from app.drafting import all_drafts, write_draft
 from app.sending import send_demo_email
 
 router = APIRouter(prefix="/drafts", tags=["drafts"])
 
 MAX_DRAFTS_PER_REQUEST = 10
+MAX_SUBJECT_CHARS = 200
+MAX_BODY_CHARS = 5000
 
 
 class DraftRequest(BaseModel):
-    person_ids: list[int]
+    person_ids: list[int] = Field(min_length=1)
 
 
 class DraftEdit(BaseModel):
-    subject: str
-    body: str
+    subject: str = Field(min_length=1, max_length=MAX_SUBJECT_CHARS)
+    body: str = Field(min_length=1, max_length=MAX_BODY_CHARS)
 
 
 def users_draft(db, user_id: str, message_id: int) -> dict:
-    draft = next((draft for draft in all_drafts(db, user_id) if draft["id"] == message_id), None)
-    if not draft:
+    drafts = all_drafts(db, user_id, message_id=message_id)
+    if not drafts:
         raise HTTPException(status_code=404, detail="We could not find this draft.")
+    return drafts[0]
+
+
+def unsent_draft(db, user_id: str, message_id: int) -> dict:
+    draft = users_draft(db, user_id, message_id)
+    if draft["status"] != "draft":
+        raise HTTPException(status_code=400, detail="This email was already sent.")
     return draft
 
 
-def save_written_draft(db, message_id: int, written: dict):
-    db.execute(text("""
-        update messages set subject = :subject, body = :body, facts_used = cast(:facts_used as jsonb), updated_at = now()
-        where id = :id"""), {**written, "facts_used": json.dumps(written["facts_used"]), "id": message_id})
-
-
 @router.get("")
-def list_drafts(status: str | None = None, user=Depends(current_user), db=Depends(get_db)):
-    """status: 'draft' for the Drafts tab, 'sent' for the Outbox. Leave it out for both."""
+def list_drafts(status: Literal["draft", "sent"] | None = None, user=Depends(current_user), db=Depends(get_db)):
     return all_drafts(db, user["id"], status)
 
 
+# One draft per founder. A founder who already has an open draft keeps it, so nothing is written twice.
 @router.post("")
 def create_drafts(request: DraftRequest, user=Depends(current_user), db=Depends(get_db)):
-    """One draft per founder. A founder who already has an open draft keeps it, so nothing is written twice."""
-    if len(request.person_ids) > MAX_DRAFTS_PER_REQUEST:
+    person_ids = list(dict.fromkeys(request.person_ids))
+    if len(person_ids) > MAX_DRAFTS_PER_REQUEST:
         raise HTTPException(status_code=400, detail=f"Draft at most {MAX_DRAFTS_PER_REQUEST} emails at a time.")
+    found_ids = {row["id"] for row in fetch_all(db, "select id from people where id = any(:ids)", {"ids": person_ids})}
+    if missing_ids := [person_id for person_id in person_ids if person_id not in found_ids]:
+        raise HTTPException(status_code=404, detail=f"We could not find founder {missing_ids[0]}.")
 
-    for person_id in request.person_ids:
+    for person_id in person_ids:
         params = {"user_id": user["id"], "person_id": person_id}
-        if not fetch_one(db, "select 1 from people where id = :person_id", params):
-            raise HTTPException(status_code=404, detail=f"We could not find founder {person_id}.")
-        db.execute(text("insert into threads (user_id, person_id) values (:user_id, :person_id) on conflict do nothing"), params)
-        thread_id = fetch_one(db, "select id from threads where user_id = :user_id and person_id = :person_id", params)["id"]
+        thread_id = fetch_one(db, """
+            insert into threads (user_id, person_id) values (:user_id, :person_id)
+            on conflict (user_id, person_id) do update set user_id = excluded.user_id
+            returning id""", params)["id"]
         if fetch_one(db, "select 1 from messages where thread_id = :thread_id and status = 'draft'", {"thread_id": thread_id}):
             continue
 
@@ -76,35 +81,41 @@ def get_draft(message_id: int, user=Depends(current_user), db=Depends(get_db)):
 
 @router.put("/{message_id}")
 def edit_draft(message_id: int, edit: DraftEdit, user=Depends(current_user), db=Depends(get_db)):
-    draft = users_draft(db, user["id"], message_id)
-    if draft["status"] != "draft":
-        raise HTTPException(status_code=400, detail="This email was already sent.")
+    unsent_draft(db, user["id"], message_id)
     db.execute(text("update messages set subject = :subject, body = :body, updated_at = now() where id = :id"),
-               {"subject": edit.subject, "body": edit.body, "id": message_id})
+               {"subject": edit.subject.strip(), "body": edit.body.strip(), "id": message_id})
     return users_draft(db, user["id"], message_id)
 
 
 @router.post("/{message_id}/regenerate")
 def regenerate_draft(message_id: int, user=Depends(current_user), db=Depends(get_db)):
-    draft = users_draft(db, user["id"], message_id)
-    if draft["status"] != "draft":
-        raise HTTPException(status_code=400, detail="This email was already sent.")
-    save_written_draft(db, message_id, write_draft(db, user["id"], draft["person_id"]))
+    draft = unsent_draft(db, user["id"], message_id)
+    written = write_draft(db, user["id"], draft["person_id"])
+    db.execute(text("""
+        update messages set subject = :subject, body = :body, facts_used = cast(:facts_used as jsonb), updated_at = now()
+        where id = :id"""), {**written, "facts_used": json.dumps(written["facts_used"]), "id": message_id})
     return users_draft(db, user["id"], message_id)
 
 
 @router.post("/{message_id}/send")
 def send_draft(message_id: int, user=Depends(current_user), db=Depends(get_db)):
-    draft = users_draft(db, user["id"], message_id)
-    if draft["status"] != "draft":
+    draft = unsent_draft(db, user["id"], message_id)
+    if not user["email"]:
+        raise HTTPException(status_code=400, detail="Your account has no email address to send the demo email to.")
+    # Marked as sent first, inside this request's transaction: a second click waits for this one and then
+    # finds nothing left to send. If sending fails, the transaction is undone and it is a draft again.
+    claimed = fetch_one(db, """
+        update messages set status = 'sent', sent_via = 'demo', sent_to = :sent_to, sent_at = now(), updated_at = now()
+        where id = :id and status = 'draft' returning id""", {"sent_to": user["email"], "id": message_id})
+    if not claimed:
         raise HTTPException(status_code=400, detail="This email was already sent.")
 
-    sent_to = send_demo_email(user["email"], draft["full_name"], draft["founder_email"], draft["subject"], draft["body"])
-    db.execute(text("""
-        update messages set status = 'sent', sent_via = 'demo', sent_to = :sent_to, sent_at = now(), updated_at = now()
-        where id = :id"""), {"sent_to": sent_to, "id": message_id})
-    # The database trigger moves the thread to 'contacted' when this event is saved.
+    send_demo_email(user["email"], draft["full_name"], draft["founder_email"], draft["subject"], draft["body"])
+    # The first email moves the conversation to 'contacted' (the database trigger does it). A follow-up
+    # leaves the stage alone, so a conversation that got a reply doesn't fall back.
+    first_stage = "contacted" if draft["stage"] == "drafted" else None
     db.execute(text("""
         insert into thread_events (thread_id, user_id, event_type, to_stage)
-        values (:thread_id, :user_id, 'sent', 'contacted')"""), {"thread_id": draft["thread_id"], "user_id": user["id"]})
+        values (:thread_id, :user_id, 'sent', cast(:to_stage as outreach_stage))"""),
+        {"thread_id": draft["thread_id"], "user_id": user["id"], "to_stage": first_stage})
     return users_draft(db, user["id"], message_id)

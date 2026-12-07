@@ -11,13 +11,21 @@ The intro, the ask and the signature are the user's own fixed text.
 import re
 
 from app.db import fetch_all, fetch_one
+from app.fact_extraction import SHORT_SCHOOL_NAMES
 from app.llm import ask_for_json
 
 MAX_EMAIL_WORDS = 120
+MAX_DRAFT_ATTEMPTS = 3
 MAX_SHARED_FACTS = 2
+# Word starts, so "leverag" also catches "leveraging" and "synerg" catches "synergies".
 BANNED_PHRASES = [
-    "hope this email finds you well", "came across your profile", "passionate", "synergy", "leverage",
-    "game-changer", "game changer", "revolutionary", "excited to connect", "reach out", "touch base",
+    "hope this email finds you", "came across your profile", "passion", "synerg", "leverag", "game-chang",
+    "game chang", "revolution", "excited", "thrilled", "reach out", "touch base", "solid foundation",
+    "align with", "aligns with", "studied together", "worked together", "resonat",
+    # Claims about the sender or asks, which belong to the user's own intro and ask.
+    "firsthand", "where i ", "my own", "my perspective", "my insight", "my experience", "my background",
+    "i'd love", "i’d love", "could support", "could complement", "could contribute",
+    "our time", "we tackled", "reminds me",
 ]
 # Capitalised words that are fine anywhere, because they are not names of schools, companies or people.
 COMMON_CAPITALISED_WORDS = {
@@ -30,21 +38,22 @@ PARAGRAPH_PROMPT = """You write the middle paragraph of a short cold email from 
 Return JSON: {"subject": str, "paragraph": str, "fact_ids_used": [str]}
 Rules:
 - Use only the facts given. Never add a school, company, person, product or number that is not in them.
-- Say nothing about the sender's background, skills or work except the "sender" facts. If there are none, say nothing about it.
+- Say nothing about the sender's background, jobs, skills or experience: the email's intro already does that.
 - Write names exactly as they appear in the facts. Do not shorten them.
-- Mention at least one shared fact if any are given, in a natural way.
+- Mention at least one shared fact if any are given, in a natural way. A shared school or employer means
+  both went there, maybe years apart: write "we both studied at", never "together".
 - 2 or 3 sentences, at most 60 words. Plain, warm, specific. No flattery.
 - Do not greet, do not introduce the sender, do not ask for anything: other parts of the email do that.
 - The subject is at most 8 words, in sentence case (only the first word and names start with a capital).
-- fact_ids_used lists the ids of the facts you used."""
+- fact_ids_used lists the ids of the facts you used.
+- Never use a word that starts with any of these: """ + ", ".join(BANNED_PHRASES) + "."
 
 SHARED_FACT_SENTENCES = {
     "school": "You both studied at {label}.",
     "employer": "You both worked at {label}.",
-    "skill": "You both work with {label}.",
+    "skill": "You both have {label} in your background.",
     "interest": "The sender is interested in {label}, which {startup} works on.",
 }
-MAX_SENDER_SKILLS = 3
 
 
 def founder_evidence(db, person_id: int, kind: str, label: str) -> dict:
@@ -61,23 +70,16 @@ def founder_evidence(db, person_id: int, kind: str, label: str) -> dict:
     return {"evidence": row["evidence"], "source_url": row["url"]} if row else {"evidence": None, "source_url": None}
 
 
-def sender_facts(db, user_id: str, facts_so_far: int) -> list[dict]:
-    """What the email may say about the sender: their latest job and top skills, from their own profile."""
-    latest_job = fetch_one(db, """
-        select coalesce(title || ' at ', 'Worked at ') || organizations.name as text
-        from user_experiences join organizations on organizations.id = organization_id
-        where user_id = :user_id order by end_year desc nulls first, start_year desc nulls last limit 1""",
-        {"user_id": user_id})
-    skills = fetch_all(db, """
-        select skills.name from user_skills join skills on skills.id = skill_id
-        where user_id = :user_id order by skills.name limit :limit""", {"user_id": user_id, "limit": MAX_SENDER_SKILLS})
-    texts = ([f"The sender's latest role: {latest_job['text']}."] if latest_job else []) + (
-        [f"The sender's skills: {', '.join(skill['name'] for skill in skills)}."] if skills else [])
-    return [
-        {"id": f"f{facts_so_far + index}", "kind": "sender", "label": "You", "text": fact_text,
-         "evidence": None, "source_url": None}
-        for index, fact_text in enumerate(texts, start=1)
-    ]
+def latest_role(db, user_id: str) -> str | None:
+    # "a Backend Engineer at Razorpay", from the user's own profile, for the intro line.
+    job = fetch_one(db, """
+        select title, organizations.name from user_experiences join organizations on organizations.id = organization_id
+        where user_id = :user_id and title is not null
+        order by end_year desc nulls first, start_year desc nulls last limit 1""", {"user_id": user_id})
+    if not job:
+        return None
+    article = "an" if job["title"][:1].lower() in "aeiou" else "a"
+    return f"{article} {job['title']} at {job['name']}"
 
 
 def pick_facts(db, user_id: str, person: dict) -> list[dict]:
@@ -96,7 +98,6 @@ def pick_facts(db, user_id: str, person: dict) -> list[dict]:
             "text": SHARED_FACT_SENTENCES[reason["kind"]].format(label=reason["label"], startup=person["startup_name"]),
             **founder_evidence(db, person["id"], reason["kind"], reason["label"]),
         })
-    facts += sender_facts(db, user_id, len(facts))
     if person["one_liner"]:
         facts.append({
             "id": f"f{len(facts) + 1}",
@@ -109,10 +110,34 @@ def pick_facts(db, user_id: str, person: dict) -> list[dict]:
     return facts
 
 
-def capitalised_words_outside(text: str, allowed_text: str) -> set[str]:
-    """Words that look like names (start with a capital) but do not appear in the facts we gave."""
+def looks_like_a_brand(word: str) -> bool:
+    # "RamAIn", "Lab0", "OpenAI": a capital or a digit after the first letter.
+    return bool(re.search(r"[A-Z0-9]", word[1:]))
+
+
+def capitalised_words_outside(texts: list[str], allowed_text: str) -> set[str]:
+    """Words that look like names (start with a capital) but are not in the facts we gave. The first word of a
+    sentence is capitalised anyway ("Exploring…"), so it counts only when it looks like a brand."""
     allowed_words = {word.lower() for word in re.findall(r"[A-Za-z0-9]+", allowed_text)} | COMMON_CAPITALISED_WORDS
-    return {word for word in re.findall(r"\b[A-Z][A-Za-z0-9]*\b", text) if word.lower() not in allowed_words}
+    unknown_words = set()
+    for sentence in (part for text in texts for part in re.split(r"(?<=[.!?])\s+", text)):
+        first_word = re.match(r"\W*(\w+)", sentence)
+        for word in re.findall(r"\b[A-Z][A-Za-z0-9]*\b", sentence):
+            is_sentence_start = first_word is not None and first_word.group(1) == word
+            if word.lower() not in allowed_words and (not is_sentence_start or looks_like_a_brand(word)):
+                unknown_words.add(word)
+    return unknown_words
+
+
+def in_sentence_case(subject: str, allowed_text: str) -> str:
+    """'Shared IIT Delhi Roots' -> 'Shared IIT Delhi roots': only names from the facts keep their capitals."""
+    allowed_words = {word.lower() for word in re.findall(r"[A-Za-z0-9]+", allowed_text)}
+    words = subject.split(" ")
+    return " ".join(words[:1] + [
+        word[:1].lower() + word[1:] if word[:1].isupper() and word.lower() not in allowed_words and not looks_like_a_brand(word)
+        else word
+        for word in words[1:]
+    ])
 
 
 def problems_with_paragraph(answer: dict, facts: list[dict], allowed_text: str, fixed_word_count: int) -> list[str]:
@@ -121,7 +146,7 @@ def problems_with_paragraph(answer: dict, facts: list[dict], allowed_text: str, 
     problems = []
     if not paragraph or not subject:
         problems.append("The subject or the paragraph is empty.")
-    unknown_names = capitalised_words_outside(f"{subject} {paragraph}", allowed_text)
+    unknown_names = capitalised_words_outside([subject, paragraph], allowed_text)
     if unknown_names:
         problems.append(f"These words are not in the facts, remove them: {', '.join(sorted(unknown_names))}.")
     shared_ids = {fact["id"] for fact in facts if fact["kind"] in SHARED_FACT_SENTENCES}
@@ -129,18 +154,23 @@ def problems_with_paragraph(answer: dict, facts: list[dict], allowed_text: str, 
         problems.append("Use at least one shared fact.")
     if not set(used_ids) <= {fact["id"] for fact in facts}:
         problems.append("fact_ids_used has ids that were not given.")
-    if any(phrase in paragraph.lower() for phrase in BANNED_PHRASES):
-        problems.append("Remove filler phrases like 'passionate' or 'reach out'.")
+    filler = [phrase for phrase in BANNED_PHRASES if phrase in f"{subject} {paragraph}".lower()]
+    if filler:
+        problems.append(f"Remove filler words: {', '.join(filler)}.")
     if fixed_word_count + len(paragraph.split()) > MAX_EMAIL_WORDS:
         problems.append(f"Too long: the whole email must be at most {MAX_EMAIL_WORDS} words.")
     return problems
 
 
 def readable_one_liner(person: dict) -> str:
-    """'Zoko - Sell more on WhatsApp.' -> 'sell more on WhatsApp'"""
+    """'Zoko - Sell more on WhatsApp.' -> 'sell more on WhatsApp'. A line in Title Case ('Battery Observability
+    Platform') stays as written, or only its first word would lose its capital."""
     one_liner = re.sub(rf"^{re.escape(person['startup_name'])}\s*[-:–]\s*", "", person["one_liner"].strip())
     one_liner = one_liner.rstrip(".").strip()
-    return one_liner[:1].lower() + one_liner[1:] if one_liner[:2].istitle() and not one_liner[:2].isupper() else one_liner
+    words = one_liner.split()
+    is_sentence = len(words) > 1 and words[1][:1].islower()
+    first_word_is_plain = words[:1] and words[0][1:].islower()
+    return one_liner[:1].lower() + one_liner[1:] if is_sentence and first_word_is_plain else one_liner
 
 
 def template_paragraph(facts: list[dict], person: dict) -> dict:
@@ -160,11 +190,13 @@ def template_paragraph(facts: list[dict], person: dict) -> dict:
     return {"subject": subject, "paragraph": " ".join(sentences), "fact_ids_used": [fact["id"] for fact in facts]}
 
 
-def email_parts(profile: dict, person: dict) -> tuple[str, str, str, str]:
-    """Greeting, intro, ask and signature. The user sets these in Settings. We fill gaps with plain defaults."""
+# Greeting, intro, ask and signature. The user sets these in Settings; plain defaults fill the gaps.
+# The AI never writes about the sender, so it can't invent a job or a skill they don't have.
+def email_parts(profile: dict, person: dict, sender_role: str | None) -> tuple[str, str, str, str]:
     sender_name = profile["full_name"] or "me"
     greeting = f"Hi {person['full_name'].split()[0]},"
-    intro = profile["email_intro"] or f"I'm {sender_name}, and I'm looking for my next role at an early-stage startup."
+    role_words = f", {sender_role}," if sender_role else ","
+    intro = profile["email_intro"] or f"I'm {sender_name}{role_words} and I'm looking for my next role at an early-stage startup."
     ask = profile["email_ask"] or "Would you be open to a 15-minute chat in the next week or two?"
     signature = profile["signature"] or sender_name
     return greeting, intro, ask, signature
@@ -181,19 +213,24 @@ def write_draft(db, user_id: str, person_id: int) -> dict:
     profile = fetch_one(db, "select full_name, email_intro, email_ask, signature from profiles where user_id = :user_id",
                         {"user_id": user_id})
     facts = pick_facts(db, user_id, person)
-    greeting, intro, ask, signature = email_parts(profile, person)
+    greeting, intro, ask, signature = email_parts(profile, person, latest_role(db, user_id))
 
     allowed_text = " ".join([fact["text"] for fact in facts] + [person["full_name"], person["startup_name"], profile["full_name"] or ""])
+    # "IIT Bombay" is how people write "Indian Institute of Technology Bombay", so the short form is allowed too.
+    allowed_text += " " + " ".join(
+        short_name for short_name, full_name in SHORT_SCHOOL_NAMES.items() if full_name.lower() in allowed_text.lower()
+    )
     fixed_word_count = len(" ".join([greeting, intro, ask, signature]).split())
     request = (f"Founder: {person['full_name']}, {person['title'] or 'founder'} at {person['startup_name']}\n"
                "Facts:\n" + "\n".join(f"- {fact['id']}: {fact['text']}" for fact in facts))
 
     answer = None
-    for _ in range(2):
+    for _ in range(MAX_DRAFT_ATTEMPTS):
         try:
-            candidate = ask_for_json(PARAGRAPH_PROMPT, request)
+            candidate = ask_for_json(PARAGRAPH_PROMPT, request, wait_when_busy=False)
         except RuntimeError:
             break
+        candidate["subject"] = in_sentence_case(str(candidate.get("subject") or ""), allowed_text)
         problems = problems_with_paragraph(candidate, facts, allowed_text, fixed_word_count)
         if not problems:
             answer = candidate
@@ -207,7 +244,7 @@ def write_draft(db, user_id: str, person_id: int) -> dict:
     return {"subject": answer["subject"].strip(), "body": body, "facts_used": facts}
 
 
-def all_drafts(db, user_id: str, status: str | None = None) -> list[dict]:
+def all_drafts(db, user_id: str, status: str | None = None, message_id: int | None = None) -> list[dict]:
     return fetch_all(db, """
         select messages.id, messages.thread_id, messages.subject, messages.body, messages.facts_used,
                messages.status, messages.sent_to, messages.sent_at, messages.updated_at,
@@ -220,5 +257,7 @@ def all_drafts(db, user_id: str, status: str | None = None) -> list[dict]:
         join startups on startups.id = people.startup_id
         join organizations on organizations.id = startups.organization_id
         left join person_best_email on person_best_email.person_id = people.id
-        where messages.user_id = :user_id and (cast(:status as text) is null or messages.status = cast(:status as message_status))
-        order by messages.updated_at desc""", {"user_id": user_id, "status": status})
+        where messages.user_id = :user_id
+          and (cast(:status as text) is null or messages.status = cast(:status as message_status))
+          and (cast(:message_id as bigint) is null or messages.id = :message_id)
+        order by messages.updated_at desc""", {"user_id": user_id, "status": status, "message_id": message_id})

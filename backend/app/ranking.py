@@ -1,5 +1,3 @@
-"""Ranks every founder for one user. The scoring itself lives in the SQL function rank_people."""
-
 import json
 
 from sqlalchemy import text
@@ -10,9 +8,9 @@ RANKING_WEIGHTS = {
 }
 
 
+# Called whenever the user's profile or facts change. Each run keeps the weights it used, so a ranking
+# can be explained later; only the newest run keeps its matches, or every click would copy all founders again.
 def refresh_ranking(db, user_id: str):
-    """Saves a new ranking run with the weights it used, so any ranking can be explained later.
-    Called whenever the user's profile or facts change."""
     run_id = db.execute(
         text("insert into match_runs (user_id, weights) values (:user_id, cast(:weights as jsonb)) returning id"),
         {"user_id": user_id, "weights": json.dumps(RANKING_WEIGHTS)},
@@ -25,3 +23,4 @@ def refresh_ranking(db, user_id: str):
         """),
         {"run_id": run_id, "user_id": user_id, "weights": json.dumps(RANKING_WEIGHTS)},
     )
+    db.execute(text("delete from matches where user_id = :user_id and run_id <> :run_id"), {"user_id": user_id, "run_id": run_id})
