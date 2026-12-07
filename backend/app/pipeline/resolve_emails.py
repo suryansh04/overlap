@@ -14,10 +14,8 @@ from app.text_utils import first_and_last_name
 
 VERIFY_URL = "https://client.myemailverifier.com/verifier/validate_single/{address}/{api_key}"
 VERIFIER_NAME = "myemailverifier"
-# The free plan allows 30 checks a minute.
 SECONDS_BETWEEN_CHECKS = 2
 RATE_LIMIT_RETRIES = 3
-# Most common shape first, so we usually stop after one or two checks.
 EMAIL_PATTERNS = [
     ("first", "{first}"),
     ("first.last", "{first}.{last}"),
@@ -28,16 +26,13 @@ EMAIL_PATTERNS = [
     ("last", "{last}"),
 ]
 GITHUB_COMMIT_SEARCH = "https://api.github.com/search/commits"
-# GitHub allows 10 searches a minute without a key.
 SECONDS_BETWEEN_GITHUB_SEARCHES = 7
 
 
-# Out of free checks for today (or a bad key): we stop and keep what we have.
 class VerifierStopped(Exception):
     pass
 
 
-# "José" -> "jose": accents become plain letters before anything else is dropped. Titles like "Dr." are left out.
 def plain_name_words(full_name: str) -> list[str]:
     words = [word for word in full_name.lower().split() if not word.endswith(".")]
     plain = [unicodedata.normalize("NFKD", word).encode("ascii", "ignore").decode() for word in words]
@@ -55,7 +50,6 @@ def email_guesses(full_name: str, domain: str) -> list[tuple[str, str]]:
         for pattern, template in EMAIL_PATTERNS
         if last or ("{last}" not in template and "{l}" not in template)
     ]
-    # Two-word first names are common in India: "Sri Teja Allaparthi" may be sriteja@ or teja@.
     if len(names) > 2:
         addresses += [("firstsecond", f"{first}{names[1]}@{domain}"), ("second", f"{names[1]}@{domain}")]
     return list(dict.fromkeys(addresses))
@@ -76,13 +70,11 @@ def check_address(address: str) -> str:
         try:
             response = httpx.get(url, timeout=30)
         except httpx.HTTPError as error:
-            # One slow answer is worth another try; only a verifier that keeps failing stops the run.
             if attempt == RATE_LIMIT_RETRIES:
                 raise VerifierStopped(f"network error ({type(error).__name__})") from None
             continue
         if response.status_code != 429:
             break
-        # Too many checks in a short time: wait a minute, then try again.
         time.sleep(60)
 
     try:
@@ -99,7 +91,6 @@ def check_address(address: str) -> str:
     return status if status in ("valid", "invalid") else "unknown"
 
 
-# Founders with the richest profiles first: they are the ones most likely to match a user.
 def founders_with_domains(db) -> list[dict]:
     rows = db.execute(text("""
         select people.id, people.full_name, people.startup_id, organizations.domain,
@@ -130,16 +121,12 @@ def published_address(db, founder: dict, guesses: list[tuple[str, str]]) -> str 
     for page in pages:
         for address in address_pattern.findall(page or ""):
             address = address.lower()
-            # hello@ or team@ is not a person. Keep it only if it looks like this founder.
-            # A very short first name ("J") would match inside other names, so it must match a guess exactly.
             local_part = address.split("@")[0]
             if address in guessed_addresses or (len(first_name) > 2 and local_part.startswith(first_name)):
                 return address
     return None
 
 
-# Developers' public commits carry the email they commit with. If it is at the company's domain, it is
-# theirs: as good as a published address, and free.
 def github_commit_address(founder: dict) -> str | None:
     time.sleep(SECONDS_BETWEEN_GITHUB_SEARCHES)
     try:
@@ -172,8 +159,6 @@ def save_candidate(db, person_id: int, address: str, pattern: str, priority: int
     ).scalar()
 
 
-# One verdict per address, so running the command again pays for nothing new. An "unknown" answer
-# (often a mail server asking us to try later) is replaced when a later check gives a real answer.
 def save_check(db, candidate_id: int, verdict: str, provider: str):
     db.execute(text("delete from email_checks where candidate_id = :id and verdict = 'unknown'"), {"id": candidate_id})
     db.execute(
@@ -266,7 +251,6 @@ def verify_founder(founder: dict) -> str:
         ).all()
     for candidate in candidates:
         verdict = candidate.verdict
-        # A re-run never pays twice for the same address, except to retry an "unknown" answer.
         if verdict in (None, "unknown"):
             verdict = check_address(candidate.address)
             with engine.begin() as db:

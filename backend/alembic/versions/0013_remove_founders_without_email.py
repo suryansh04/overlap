@@ -18,7 +18,6 @@ FOUNDERS_WITHOUT_EMAIL = [
 
 
 def upgrade():
-    # Their facts, email guesses, matches and any unsent drafts go with them (the foreign keys cascade).
     for full_name, startup_name in FOUNDERS_WITHOUT_EMAIL:
         op.execute(f"""
         delete from people using startups, organizations

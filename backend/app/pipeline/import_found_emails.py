@@ -7,11 +7,9 @@ from sqlalchemy import text
 from app.db import engine
 from app.pipeline.resolve_emails import check_address, save_candidate, save_check
 
-# Addresses at these are personal. The app shows a founder's address to every user, so only work
-# addresses are loaded; personal ones stay with whoever found them.
+# Every user sees a founder's address, so personal addresses are never loaded.
 PERSONAL_EMAIL_DOMAINS = {"gmail.com", "googlemail.com", "yahoo.com", "yahoo.in", "outlook.com", "hotmail.com", "icloud.com", "proton.me"}
 EMAIL_PATTERN = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-# Not one of ours, but checked by our verifier before it is saved.
 FOUND_BY = "signalhire"
 
 
@@ -27,7 +25,6 @@ def founder_id(db, full_name: str, startup_name: str) -> int | None:
     ).scalar()
 
 
-# The CSV has full_name, startup and email columns; email may hold several addresses.
 def import_found_emails(csv_path: str):
     with Path(csv_path).open(encoding="utf-8-sig") as sheet:
         rows = list(csv.DictReader(sheet))

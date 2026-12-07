@@ -21,16 +21,13 @@ ADDED_BY_USER = "Added by you"
 MAX_ANSWER_CHARS = 200
 MAX_TEMPLATE_CHARS = 1500
 
-# The startup data spells cities the current way ("Bengaluru, KA, India"), so old names would never match.
-# Startups in "New Delhi" are also in "Delhi", but not the other way round (whole words), so New Delhi is saved as Delhi.
+# Current city names, as in the startup data; New Delhi is saved as Delhi, which also matches startups in New Delhi.
 CURRENT_CITY_NAMES = {
     "bangalore": "Bengaluru", "gurgaon": "Gurugram", "bombay": "Mumbai", "madras": "Chennai", "calcutta": "Kolkata",
     "new delhi": "Delhi", "cochin": "Kochi", "mysore": "Mysuru", "trivandrum": "Thiruvananthapuram", "baroda": "Vadodara",
     "allahabad": "Prayagraj", "pondicherry": "Puducherry", "mangalore": "Mangaluru",
 }
-# The answers the ranking reads. Saving only the name or the email template does not change it.
 RANKING_FIELDS = {"city", "grew_up", "target_roles", "interests"}
-# The ranking only understands these role names.
 KNOWN_TARGET_ROLES = {"engineering", "data", "product", "design", "business", "growth"}
 
 
@@ -64,7 +61,6 @@ class NewFact(BaseModel):
 
 
 def city_as_in_startup_data(typed_city: str | None) -> str | None:
-    # 'Bangalore, Karnataka' -> 'Bengaluru'. The state is written differently in the data, so we keep the city only.
     city = (typed_city or "").split(",")[0].strip()
     return CURRENT_CITY_NAMES.get(city.lower(), city) or None
 
@@ -77,7 +73,6 @@ def tidy_answers(answers: ProfileAnswers) -> dict:
     if "target_roles" in changed_fields:
         changed_fields["target_roles"] = [role for role in changed_fields["target_roles"] or [] if role in KNOWN_TARGET_ROLES]
     if "interests" in changed_fields:
-        # "Fintech" and " fintech " are one interest; the first spelling is kept.
         interests_by_lowercase = {}
         for interest in changed_fields["interests"] or []:
             if interest.strip():
@@ -90,7 +85,6 @@ def tidy_answers(answers: ProfileAnswers) -> dict:
 
 
 def full_profile(db, user_id: str) -> dict:
-    # One query for the profile and all its facts, because every trip to the database is slow.
     return fetch_one(db, """
         select full_name, email, city, grew_up, target_roles, interests, email_intro, email_ask, signature,
                resume_text is not null as has_resume, onboarded_at,
@@ -140,12 +134,10 @@ def save_user_facts(db, user_id: str, kind: str, facts: list[dict], origin: str)
     }[kind]
     params = {"user_id": user_id, "origin": origin, "rows": rows}
     if origin == "resume":
-        # The resume version of a fact has more detail, so it replaces the same fact added by hand.
         db.execute(text(f"""
             delete from {table} where user_id = :user_id and origin = 'answer'
               and {id_column} in (select entity_id from jsonb_to_recordset(cast(:rows as jsonb)) as r(entity_id bigint))"""),
             params)
-    # Adding by hand something already on the list does nothing.
     db.execute(text(f"""
         insert into {table} (user_id, {columns}, origin, evidence)
         select distinct on (entity_id, detail) :user_id, {values}, cast(:origin as fact_origin), evidence
@@ -180,11 +172,8 @@ def name_suggestions(kind: str, search: str, user=Depends(current_user), db=Depe
     search = search.strip()[:MAX_ANSWER_CHARS]
     if len(search) < 2:
         return []
-    # "IIT Delhi" is stored as "Indian Institute of Technology Delhi", so we search for the full name.
     if kind == "education":
         search = expand_short_school_names(search)
-    # The screen pre-selects only names that hold everything typed, so "Zzyzx Labs" is not swapped for "Kalam Labs".
-    # The last word is also searched, so "Delhi IIT" still finds the school.
     return fetch_all(db, f"""
         select name, strpos(lower(name), lower(:search)) > 0 as contains_search
         from {table}
@@ -213,7 +202,6 @@ def update_profile(answers: ProfileAnswers, user=Depends(current_user), db=Depen
     return full_profile(db, user["id"])
 
 
-# The AI takes several seconds to read a resume, so it runs before a database connection is taken, not while one waits.
 @router.post("/resume")
 def upload_resume(resume: UploadFile, user=Depends(current_user)):
     resume_text = read_pdf_text(resume)
@@ -236,10 +224,8 @@ def upload_resume(resume: UploadFile, user=Depends(current_user)):
 def add_fact(new_fact: NewFact, user=Depends(current_user), db=Depends(get_db)):
     _, entity_type, _ = fact_table(new_fact.kind)
     name = new_fact.name.strip()
-    # "!!!" and "???" would both be stored under an empty name, as if they were the same thing.
     if not make_slug(name):
         raise HTTPException(status_code=400, detail="Please type a name with letters or numbers.")
-    # Someone typing "cisco" means "Cisco".
     if name.islower():
         name = name.title()
     name_field = "name" if new_fact.kind == "skill" else entity_type

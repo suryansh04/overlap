@@ -55,7 +55,6 @@ def load_startups(db) -> list[dict]:
     return [dict(row._mapping) for row in rows]
 
 
-# Choices already made in the CSV, so writing it again (after a new sync) does not undo the review by hand.
 def choices_made_before() -> dict[str, dict]:
     if not SHORTLIST_CSV_PATH.exists():
         return {}
@@ -84,7 +83,6 @@ def write_shortlist_csv():
             "one_liner": startup["one_liner"],
             "rule_result": ("IN: " if passes else "OUT: ") + reason,
         })
-    # Rule passes first, hiring first within them, so the rows worth reviewing are on top.
     csv_rows.sort(key=lambda row: (row["keep"] != "yes", row["is_hiring"] != "yes", -batch_year(row["batch"])))
 
     SHORTLIST_CSV_PATH.parent.mkdir(exist_ok=True)

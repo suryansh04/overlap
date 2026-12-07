@@ -60,7 +60,6 @@ def hacker_news_launch_posts(startup_name: str) -> list[dict]:
     posts = []
     for hit in response.json()["hits"]:
         title = (hit.get("title") or "").lower()
-        # Only the startup's own post, e.g. "Launch HN: Zoko (YC S21) ...". A common word like "Swipe" matches too much else.
         if title.startswith((f"launch hn: {plain_company_name(startup_name)}", f"show hn: {plain_company_name(startup_name)}")):
             story_text = re.sub(r"<[^>]+>", "\n", html.unescape(hit.get("story_text") or ""))
             posts.append({
@@ -80,7 +79,6 @@ def web_pages_about(founder_name: str, startup_name: str) -> list[dict]:
     if response is None or response.status_code != 200:
         return []
     results = (response.json().get("data") or {}).get("web") or []
-    # The search can still return a skipped site, so we check each result's address too.
     return [
         {"url": result["url"], "content": result["markdown"]}
         for result in results
@@ -94,7 +92,6 @@ def research_founders(origin: str | None = None):
 
     for index, startup in enumerate(startups, start=1):
         name, founders = startup["name"], startup["founders"]
-        # One site that does not answer skips this startup, not the whole run; a rerun picks it up.
         try:
             own_posts = [("yc_launch", post) for post in yc_launch_posts(startup["yc_url"])] if startup["yc_url"] else []
             own_posts += [("hacker_news", post) for post in hacker_news_launch_posts(name)]
@@ -111,7 +108,6 @@ def research_founders(origin: str | None = None):
             for founder, page in web_pages:
                 if is_founder_named(page["content"], founder, name, False):
                     linked_ids.update(link_page_to_founders(db, page["url"], "web_search", page["content"], [founder]))
-            # Their facts get extracted again, now with these pages.
             db.execute(text("update people set facts_extracted_at = null where id = any(:ids)"), {"ids": list(linked_ids)})
 
         print(f"[{index}/{len(startups)}] {name}: {len(own_posts)} own posts, {len(web_pages)} web pages, "

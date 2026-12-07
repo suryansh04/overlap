@@ -28,9 +28,7 @@ THREADS_SQL = """
 
 
 class ThreadUpdate(BaseModel):
-    # 'drafted' is not here: a conversation leaves it only when its first email is sent.
     stage: Literal["contacted", "replied", "meeting_set", "completed"] | None = None
-    # Moving back (for example from 'replied' to 'contacted') must be asked for on purpose.
     reopen: bool = False
     next_step: str | None = Field(default=None, max_length=MAX_NEXT_STEP_CHARS)
     due_date: date | None = None

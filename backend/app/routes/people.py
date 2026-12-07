@@ -6,7 +6,6 @@ from app.ranking import refresh_ranking
 
 router = APIRouter(prefix="/people", tags=["people"])
 
-# Daily suggestions skip people already contacted, and show at most this many founders per startup.
 MAX_SUGGESTIONS_PER_STARTUP = 2
 MAX_SUGGESTIONS = 50
 MAX_SEARCH_CHARS = 100
@@ -41,7 +40,6 @@ def ranked_people(db, user_id: str, search: str | None, hiring_only: bool) -> li
     params = {"user_id": user_id, "search": search or None, "hiring_only": hiring_only}
     people = fetch_all(db, RANKED_PEOPLE_SQL, params)
     if not people and not fetch_one(db, "select 1 from match_runs where user_id = :user_id", params):
-        # A brand-new user has no ranking yet, so we make one now.
         refresh_ranking(db, user_id)
         people = fetch_all(db, RANKED_PEOPLE_SQL, params)
     return people
@@ -61,7 +59,6 @@ def list_people(
 def suggested_today(limit: int = Query(default=10, ge=1, le=MAX_SUGGESTIONS), user=Depends(current_user), db=Depends(get_db)):
     suggestions, picks_per_startup = [], {}
     for person in ranked_people(db, user["id"], None, False):
-        # Anyone already drafted or emailed is left out, so each day's list is only new people.
         if person["stage"] is not None:
             continue
         if picks_per_startup.get(person["startup_id"], 0) >= MAX_SUGGESTIONS_PER_STARTUP:
@@ -73,7 +70,6 @@ def suggested_today(limit: int = Query(default=10, ge=1, le=MAX_SUGGESTIONS), us
     return suggestions
 
 
-# One query for the founder, their startup and every fact, because each trip to the database is slow.
 @router.get("/{person_id}")
 def person_dossier(person_id: int, user=Depends(current_user), db=Depends(get_db)):
     person = fetch_one(db, """

@@ -7,14 +7,12 @@ from app.config import settings
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-# Each free Groq model has its own limits. When one is busy or used up, we try the next.
 GROQ_BACKUP_MODELS = ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
 RATE_LIMIT_RETRIES = 6
 DEFAULT_WAIT_SECONDS = 15
 # A short wait means "too fast this minute". A long one means "out of tokens for today": move on instead.
 MAX_WAIT_SECONDS = 90
 BATCH_TIMEOUT_SECONDS = 90
-# Someone is looking at a spinner, so a slow model is skipped sooner.
 WAITING_PERSON_TIMEOUT_SECONDS = 30
 
 
@@ -39,7 +37,6 @@ def call_provider(url: str, api_key: str, request_body: dict, wait_when_busy: bo
     raise RuntimeError("unreachable")
 
 
-# Batch jobs wait out the free per-minute limits; when a person is waiting, we try the next model at once.
 def ask_for_json(system_prompt: str, user_prompt: str, wait_when_busy: bool = True) -> dict:
     common_body = {
         "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
@@ -47,7 +44,6 @@ def ask_for_json(system_prompt: str, user_prompt: str, wait_when_busy: bool = Tr
         "temperature": 0.2,
     }
     groq_bodies = [
-        # Low reasoning effort keeps each call small, so we stay under the free tokens-per-minute limit.
         {**common_body, "model": model, **({"reasoning_effort": "low"} if model.startswith("openai/") else {})}
         for model in [settings.groq_model, *GROQ_BACKUP_MODELS]
     ]

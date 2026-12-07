@@ -10,8 +10,7 @@ RANKING_WEIGHTS = {
 }
 
 
-# Called whenever the user's profile or facts change. Each run keeps the weights it used, so a ranking
-# can be explained later; only the newest run keeps its matches, or every click would copy all founders again.
+# Each run keeps its weights so a ranking can be explained; only the newest run keeps its matches.
 def refresh_ranking(db, user_id: str):
     run_id = db.execute(
         text("insert into match_runs (user_id, weights) values (:user_id, cast(:weights as jsonb)) returning id"),
@@ -28,7 +27,6 @@ def refresh_ranking(db, user_id: str):
     db.execute(text("delete from matches where user_id = :user_id and run_id <> :run_id"), {"user_id": user_id, "run_id": run_id})
 
 
-# New founders appear on People only after a ranking runs, so this is run after every data import.
 def refresh_all_rankings():
     with engine.connect() as db:
         user_ids = db.execute(text("select user_id from profiles where onboarded_at is not null")).scalars().all()

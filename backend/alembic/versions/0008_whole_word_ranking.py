@@ -34,7 +34,6 @@ def upgrade():
     profile as (
         select * from profiles where user_id = p_user_id
     ),
-    -- The words that tell us a founder fits each role the user can pick.
     role_patterns (role, pattern) as (
         values
             ('engineering', '\m(cto|engineer\w*|developer|software|technical|tech lead|researcher)\M'),
@@ -54,7 +53,6 @@ def upgrade():
         join startups on startups.id = people.startup_id
         where startups.selection in ('rule_in', 'user_added')
     ),
-    -- The score is the sum of the points inside the reasons, so every bonus and cap lives here.
     school_points as (
         select per_school.person_id,
                jsonb_agg(jsonb_build_object('kind', 'school', 'label', per_school.name, 'points', per_school.points)) as reasons
@@ -95,7 +93,6 @@ def upgrade():
                         and person_skills.skill_id = user_skills.skill_id)
            or exists (select 1 from unnest(candidates.tags) as tag where lower(tag) = lower(skills.name))
     ),
-    -- Only the first few shared skills count, so skills alone can't pass skill_max points.
     skill_points as (
         select numbered.person_id,
                jsonb_agg(jsonb_build_object('kind', 'skill', 'label', numbered.name, 'points', weights.skill)) as reasons

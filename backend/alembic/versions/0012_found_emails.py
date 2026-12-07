@@ -5,9 +5,6 @@ down_revision = "0011"
 
 
 def upgrade():
-    # One best email per founder. A proven address wins. Next comes an address found outside our own search
-    # (SignalHire) that a check could not prove, then a guess at a domain that accepts every address.
-    # Both of those are "unconfirmed": the founder may use them, but no check says so.
     op.execute("""
     create or replace view person_best_email as
     select

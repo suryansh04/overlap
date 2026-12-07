@@ -14,7 +14,6 @@ FACT_SCHEMA = """Return JSON with exactly these keys:
   "skills": [{"name": str, "evidence": str}]
 }"""
 
-# Founders and users must name things the same way, or a shared skill is never found.
 NAMING_RULES = """- Use full official names for schools: "Indian Institute of Technology Bombay", not "IITB".
 - Use the plain company name: "Amazon", not "Amazon Web Services India Pvt Ltd".
 - Write each skill once, by its common full name: "Artificial Intelligence" not "AI", "Machine Learning" not "ML",
@@ -30,8 +29,6 @@ Rules:
 {NAMING_RULES}
 - Skills are technical or domain skills (e.g. "Machine Learning", "Python", "Fintech", "Product Management"). At most 8."""
 
-# The broad areas founders are tagged with most often. A resume that clearly shows one should list it,
-# because founders are rarely tagged with tools like "React".
 COMMON_SKILL_AREAS = (
     "Software Engineering", "Backend Development", "Frontend Development", "Full Stack Development", "Mobile Development",
     "Artificial Intelligence", "Machine Learning", "Deep Learning", "Natural Language Processing", "Computer Vision",
@@ -66,15 +63,13 @@ RESUME_FACTS_PROMPT = f"""You read one resume and list every fact we can use to 
 Rules:
 {RESUME_RULES}"""
 
-# Companies we learn about from people are employers, not startups.
 ENTITY_INSERT_SQL = {
     "organization": "insert into organizations (name, slug, kind) select name, slug, 'employer' from new_names on conflict (slug) do nothing",
     "institution": "insert into institutions (name, slug) select name, slug from new_names on conflict (slug) do nothing",
     "skill": "insert into skills (name, slug) select name, slug from new_names on conflict (slug) do nothing",
 }
 ENTITY_TABLES = {"organization": "organizations", "institution": "institutions", "skill": "skills"}
-# Short names people often type for Indian schools. The three named IIITs come first,
-# because their full names differ from the other IIITs.
+# The three named IIITs come first: their full names differ from the other IIITs.
 SHORT_SCHOOL_NAMES = {
     "IIIT Hyderabad": "International Institute of Information Technology Hyderabad",
     "IIIT Bangalore": "International Institute of Information Technology Bangalore",
@@ -86,8 +81,6 @@ SHORT_SCHOOL_NAMES = {
 }
 
 
-# Short or other names for the same skill, so "AI" on a resume and "Artificial Intelligence" on a founder match.
-# The AI is asked to write full names already; this catches the times it does not.
 SKILL_FULL_NAMES = {
     "ai": "Artificial Intelligence",
     "ml": "Machine Learning",
@@ -107,7 +100,7 @@ SKILL_FULL_NAMES = {
 EARLIEST_YEAR, LATEST_YEAR = 1950, 2100
 
 
-# PDFs add bullets, odd spaces and symbols that the AI drops when it quotes, so we compare letters and numbers only.
+# PDFs add bullets and odd symbols that the AI drops when quoting, so only letters and numbers are compared.
 def normalise_for_matching(value: str) -> str:
     folded = spell_out_symbols(unicodedata.normalize("NFKC", value))
     return " ".join(re.findall(r"[a-z0-9]+", folded))
@@ -118,15 +111,13 @@ def is_quoted_in(evidence: str, source_text: str) -> bool:
     return bool(quote) and quote in normalise_for_matching(source_text)
 
 
-# Names of one or two letters ("Go", "R") are too easy to find by chance ("go-to-market"),
-# so those need a real quote instead.
+# One- or two-letter names ("Go", "R") turn up by chance, so they need a real quote.
 def is_named_in(name: str, source_text: str) -> bool:
     normalised_name = normalise_for_matching(name)
     return len(normalised_name) > 2 and f" {normalised_name} " in f" {normalise_for_matching(source_text)} "
 
 
-# Any real line can be quoted, so a skill must be named in the text. Only the broad areas we list may be
-# read from a quote ("Fintech" from a payments job). Short names like "Go" must appear in their quote.
+# Any line can be quoted, so a skill must be named in the text; only our broad areas may come from a quote alone.
 def is_backed_by_text(key: str, name: str, evidence: str | None, source_text: str) -> bool:
     has_real_quote = is_quoted_in(evidence, source_text)
     if key != "skills":
@@ -156,7 +147,6 @@ FACT_NAME_FIELDS = {"educations": "institution", "experiences": "organization", 
 FACT_TEXT_FIELDS = ("evidence", "degree", "field", "title")
 
 
-# The AI's answer is checked and saved as text, so a number or a list where text belongs is turned into text first.
 def as_text(value) -> str | None:
     return None if value is None or isinstance(value, (dict, list)) else str(value).strip() or None
 
@@ -179,20 +169,16 @@ def keep_proven_facts(answer: dict, source_text: str) -> dict:
         for fact in facts if isinstance(facts, list) else []:
             if not isinstance(fact, dict):
                 continue
-            # Checked by the name as written ("Postgres"), and only then renamed ("PostgreSQL").
             name_as_written = as_text(fact.get(name_field))
-            # A name with no letters or numbers ("—") would be saved under an empty name, shared with every other one.
             if not name_as_written or not make_slug(name_as_written):
                 continue
             for text_field in FACT_TEXT_FIELDS:
                 if text_field in fact:
                     fact[text_field] = as_text(fact[text_field])
-            # A "skill" of many words is a sentence the AI copied, not a skill.
             if key == "skills" and len(name_as_written.split()) > MAX_LISTED_SKILL_WORDS:
                 continue
             if not is_backed_by_text(key, name_as_written, fact.get("evidence"), source_text):
                 continue
-            # Without a real quote, the line that names the fact is the best proof we can show.
             if not is_quoted_in(fact.get("evidence"), source_text):
                 fact["evidence"] = line_naming(name_as_written, source_text)
             fact[name_field] = full_skill_name(name_as_written) if key == "skills" else name_as_written
@@ -211,7 +197,6 @@ def extract_facts(person_description: str, source_text: str) -> dict:
     return keep_proven_facts(answer, source_text)
 
 
-# Resume headings we know. A short line in capitals is also taken as a heading.
 RESUME_HEADINGS = {
     "education", "experience", "work experience", "professional experience", "employment", "work", "projects",
     "personal projects", "skills", "technical skills", "key skills", "core skills", "tools", "technologies",
@@ -219,7 +204,7 @@ RESUME_HEADINGS = {
     "interests", "hobbies", "languages", "extracurricular", "extracurricular activities", "leadership",
     "positions of responsibility", "volunteering", "coursework", "relevant coursework", "other",
 }
-# Headings whose lines are lists of skills. "Languages" alone is left out: it is often English, Hindi…
+# "Languages" is left out: it often lists English, Hindi…
 SKILL_HEADING_WORDS = ("skill", "tool", "technolog", "tech stack", "coursework")
 MAX_LISTED_SKILL_WORDS = 5
 MAX_LISTED_SKILL_CHARS = 40
@@ -232,8 +217,6 @@ def is_resume_heading(line: str) -> bool:
     return words.lower() in RESUME_HEADINGS or (words.isupper() and any(letter.isalpha() for letter in words))
 
 
-# Code reads the skills section too, so a listed skill is never skipped.
-# 'Data & Infra: PostgreSQL, AWS (EC2, S3)' -> PostgreSQL, AWS, EC2, S3, each with its line as proof.
 def skills_from_skills_section(resume_text: str) -> list[dict]:
     listed_skills = []
     is_in_skills_section = False
@@ -243,19 +226,16 @@ def skills_from_skills_section(resume_text: str) -> list[dict]:
             continue
         if not is_in_skills_section:
             continue
-        # "Languages: Python, Java" -> "Python, Java". Brackets and bullets separate items too.
         items_text = line.split(":", 1)[1] if ":" in line else line
         for item in re.split(r"[,;|•·()\[\]]", items_text):
             item = item.strip(" .-–*").removeprefix("and ").strip()
             is_short_name = 0 < len(item) <= MAX_LISTED_SKILL_CHARS and len(item.split()) <= MAX_LISTED_SKILL_WORDS
             if is_short_name and not item.isdigit():
-                # "atomic updates" -> "Atomic updates", but "gRPC" and "scikit-learn" stay as written.
                 name = item[0].upper() + item[1:] if item.islower() and " " in item else item
                 listed_skills.append({"name": name, "evidence": line.strip()})
     return listed_skills
 
 
-# Job titles and fields of study name broad areas plainly, and founders are tagged with these areas.
 AREAS_IN_TITLES = {
     r"software (engineer|develop)": "Software Engineering",
     r"back[\s-]?end": "Backend Development",
@@ -288,8 +268,6 @@ def skill_areas_from_titles(reading: dict) -> list[dict]:
 
 
 def extract_resume_facts(resume_text: str) -> dict:
-    # The skills section is also read by code, so a listed skill is never skipped. If every free AI is busy,
-    # we still keep what code can read, and the user adds the rest on the next screen.
     try:
         ai_reading = ask_for_json(RESUME_FACTS_PROMPT, f"Resume:\n{resume_text}", wait_when_busy=False)
     except RuntimeError:
@@ -313,7 +291,6 @@ def name_as_stored(entity_type: str, name: str) -> str:
     return name.strip()
 
 
-# Each database trip is slow, so many names are looked up and created in three queries.
 def find_or_create_entities(db, entity_type: str, names: list[str]) -> dict[str, int]:
     slug_by_name = {name: make_slug(name_as_stored(entity_type, name)) for name in names}
     params = {"type": entity_type, "slugs": list(set(slug_by_name.values()))}

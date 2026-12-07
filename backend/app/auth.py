@@ -6,7 +6,6 @@ from sqlalchemy import text
 from app.config import settings
 from app.db import engine
 
-# Supabase signs tokens with a private key and publishes the public keys here. We cache them.
 supabase_public_keys = jwt.PyJWKClient(f"{settings.supabase_url}/auth/v1/.well-known/jwks.json", cache_keys=True)
 bearer_token = HTTPBearer()
 users_with_profile: set[str] = set()
@@ -21,8 +20,7 @@ def current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_toke
         raise HTTPException(status_code=401, detail="Please sign in again.")
 
     user = {"id": claims["sub"], "email": claims.get("email") or ""}
-    # The first request creates the profile row in its own transaction, so it stays even if the request fails.
-    # We remember who has one, to skip this trip to the database later.
+    # Its own transaction, so the profile row stays even if this request fails; cached to skip the query next time.
     if user["id"] not in users_with_profile:
         with engine.begin() as profile_db:
             profile_db.execute(

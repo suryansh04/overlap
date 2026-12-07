@@ -30,7 +30,6 @@ def upgrade():
         created_at timestamptz not null default now()
     );
 
-    -- Same shape as the founder fact tables, so matching is a join on the same ids.
     create table user_educations (
         id bigint generated always as identity primary key,
         user_id uuid not null references profiles (user_id) on delete cascade,
@@ -62,7 +61,6 @@ def upgrade():
         primary key (user_id, skill_id)
     );
 
-    -- Each ranking run keeps the weights it used, so any ranking can be explained later.
     create table match_runs (
         id bigint generated always as identity primary key,
         user_id uuid not null references profiles (user_id) on delete cascade,
@@ -81,7 +79,6 @@ def upgrade():
     );
     create index matches_run_rank_idx on matches (run_id, rank);
 
-    -- One thread per user and founder. It holds the emails and the pipeline stage.
     create table threads (
         id bigint generated always as identity primary key,
         user_id uuid not null references profiles (user_id) on delete cascade,
@@ -113,7 +110,6 @@ def upgrade():
         updated_at timestamptz not null default now()
     );
 
-    -- Every stage change and send, in order. Feeds the pipeline history and the dashboard heatmap.
     create table thread_events (
         id bigint generated always as identity primary key,
         thread_id bigint not null references threads (id) on delete cascade,

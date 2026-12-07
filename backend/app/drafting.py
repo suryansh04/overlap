@@ -8,17 +8,14 @@ MAX_EMAIL_WORDS = 120
 MAX_DRAFT_ATTEMPTS = 3
 MAX_SHARED_FACTS = 2
 BANNED_SUBJECT_WORDS = ["connection", "connecting", "learning", "opportunit", "quick question", ":", "?", " and "]
-# Word starts, so "leverag" also catches "leveraging" and "synerg" catches "synergies".
 BANNED_PHRASES = [
     "hope this email finds you", "came across your profile", "passion", "synerg", "leverag", "game-chang",
     "game chang", "revolution", "excited", "thrilled", "reach out", "touch base", "solid foundation",
     "align with", "aligns with", "studied together", "worked together", "resonat",
-    # Claims about the sender or asks, which belong to the user's own intro and ask.
     "firsthand", "where i ", "my own", "my perspective", "my insight", "my experience", "my background",
     "i'd love", "i’d love", "could support", "could complement", "could contribute",
     "our time", "we tackled", "reminds me",
 ]
-# Capitalised words that are fine anywhere, because they are not names of schools, companies or people.
 COMMON_CAPITALISED_WORDS = {
     "i", "we", "you", "your", "our", "my", "the", "this", "that", "it", "its", "as", "after", "since", "when",
     "given", "having", "both", "like", "also", "and", "but", "so", "what", "how", "while", "at", "in", "on",
@@ -113,8 +110,7 @@ def looks_like_a_brand(word: str) -> bool:
     return bool(re.search(r"[A-Z0-9]", word[1:]))
 
 
-# Capitalised words not in the facts are probably invented names. The first word of a sentence
-# is capitalised anyway ("Exploring…"), so it counts only when it looks like a brand.
+# Capitalised words not in the facts are likely invented names (a sentence's first word only if it looks like a brand).
 def capitalised_words_outside(texts: list[str], allowed_text: str) -> set[str]:
     allowed_words = {word.lower() for word in re.findall(r"[A-Za-z0-9]+", allowed_text)} | COMMON_CAPITALISED_WORDS
     unknown_words = set()
@@ -140,7 +136,6 @@ def in_sentence_case(subject: str, allowed_text: str) -> str:
     words = subject.split(" ")
     words[0] = words[0][:1].upper() + words[0][1:]
     return " ".join(words[:1] + [
-        # Only the letters are compared, so "Zuddl's" or "Lab0," still counts as the name "Zuddl" or "Lab0".
         word[:1].lower() + word[1:]
         if word[:1].isupper() and re.match(r"[A-Za-z0-9]*", word).group().lower() not in allowed_words
         and not looks_like_a_brand(word)
@@ -174,8 +169,6 @@ def problems_with_paragraph(answer: dict, facts: list[dict], allowed_text: str, 
     return problems
 
 
-# 'Zoko - Sell more on WhatsApp.' -> 'sell more on WhatsApp'. A Title Case line stays as written,
-# or only its first word would lose its capital.
 def readable_one_liner(person: dict) -> str:
     one_liner = re.sub(rf"^{re.escape(person['startup_name'])}\s*[-:–]\s*", "", person["one_liner"].strip())
     one_liner = one_liner.rstrip(".").strip()
@@ -185,7 +178,6 @@ def readable_one_liner(person: dict) -> str:
     return one_liner[:1].lower() + one_liner[1:] if is_sentence and first_word_is_plain else one_liner
 
 
-# The fallback is built only from the facts, so it can't say anything untrue.
 def template_paragraph(facts: list[dict], person: dict) -> dict:
     shared = [fact for fact in facts if fact["kind"] in ("school", "employer")]
     opener = {
@@ -196,15 +188,13 @@ def template_paragraph(facts: list[dict], person: dict) -> dict:
     if person["one_liner"] and not person["one_liner"].rstrip().endswith("…"):
         sentences.append(f"I have been following what {person['startup_name']} is building: {readable_one_liner(person)}.")
     else:
-        # A cut-off line ("...tasks just…") reads badly, so we leave it out.
         sentences.append(f"I have been following what {person['startup_name']} is building.")
     subject = (f"{short_school_name(shared[0]['label'])} alum, curious about {person['startup_name']}"
                if shared and shared[0]["kind"] == "school" else f"Curious about what {person['startup_name']} is building")
     return {"subject": subject, "paragraph": " ".join(sentences), "fact_ids_used": [fact["id"] for fact in facts]}
 
 
-# Greeting, intro, ask and signature. The user sets these in Settings; plain defaults fill the gaps.
-# The AI never writes about the sender, so it can't invent a job or a skill they don't have.
+# The AI never writes these parts, so it can't invent a job or a skill the sender doesn't have.
 def email_parts(profile: dict, person: dict, sender_role: str | None) -> tuple[str, str, str, str]:
     sender_name = profile["full_name"] or "me"
     greeting = f"Hi {person['full_name'].split()[0]},"
@@ -228,7 +218,6 @@ def write_draft(db, user_id: str, person_id: int) -> dict:
     greeting, intro, ask, signature = email_parts(profile, person, latest_role(db, user_id))
 
     allowed_text = " ".join([fact["text"] for fact in facts] + [person["full_name"], person["startup_name"], profile["full_name"] or ""])
-    # "IIT Bombay" is how people write "Indian Institute of Technology Bombay", so the short form is allowed too.
     allowed_text += " " + " ".join(
         short_name for short_name, full_name in SHORT_SCHOOL_NAMES.items() if full_name.lower() in allowed_text.lower()
     )
@@ -246,7 +235,6 @@ def write_draft(db, user_id: str, person_id: int) -> dict:
             answer_from_ai = ask_for_json(PARAGRAPH_PROMPT, request, wait_when_busy=False)
         except RuntimeError:
             break
-        # The checks below read text and a list of ids, so other shapes from the AI are made into those first.
         used_ids = answer_from_ai.get("fact_ids_used")
         candidate = {
             "subject": in_sentence_case(str(answer_from_ai.get("subject") or ""), allowed_text),
@@ -262,7 +250,7 @@ def write_draft(db, user_id: str, person_id: int) -> dict:
         answer = template_paragraph(facts, person)
 
     body = "\n\n".join([greeting, intro, answer["paragraph"].strip(), ask, signature])
-    # We keep every fact the AI was given (it often uses one without listing it), so the user can check them all.
+    # Every fact given is kept: the AI often uses one without listing it, and the user should check them all.
     return {"subject": answer["subject"].strip(), "body": body, "facts_used": facts}
 
 

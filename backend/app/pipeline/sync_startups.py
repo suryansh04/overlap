@@ -32,7 +32,7 @@ def save_startup(db, company: dict):
         {"name": company["name"], "slug": company["slug"], "domain": domain_from_website(company.get("website"))},
     ).scalar()
 
-    # On re-sync we refresh the YC fields but never touch "selection", which holds my keep/drop choice.
+    # A re-sync never touches "selection": it holds the keep/drop choice.
     db.execute(
         text("""
         insert into startups (organization_id, yc_id, yc_slug, yc_url, one_liner, description, website, batch,

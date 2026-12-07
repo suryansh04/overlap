@@ -4,7 +4,6 @@ from app.db import engine
 from app.fact_extraction import extract_facts, find_or_create_entity, is_quoted_in
 from app.text_utils import first_and_last_name, make_slug, passages_mentioning
 
-# Free AI plans allow only a few thousand tokens a minute, so we send only the parts that name the founder.
 MAX_CHARS_PER_PAGE = 3000
 MAX_CHARS_PER_FOUNDER = 9000
 
@@ -65,7 +64,6 @@ def save_founder_facts(db, founder: dict, facts: dict, source_for_quote):
         )
 
     for experience in facts["experiences"]:
-        # Their own startup isn't a "past employer" we can share with a user.
         if is_own_startup(experience["organization"], founder["startup_name"]):
             continue
         organization_id = find_or_create_entity(db, "organization", experience["organization"])
@@ -120,11 +118,9 @@ def extract_founder_facts():
                 try:
                     facts = extract_facts(description, all_text)
                 except RuntimeError:
-                    # Every free AI is busy: this founder stays unread, so the next run tries again.
                     print(f"[{index}/{len(founders)}] {founder['full_name']}: skipped, the AI is busy")
                     continue
 
-                # Each fact points to the page its quote came from.
                 def source_for_quote(quote: str) -> int | None:
                     return next(
                         (source_id for source_id, page_text in texts_by_source if is_quoted_in(quote, page_text)),

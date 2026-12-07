@@ -15,7 +15,6 @@ def save_source(db, url: str, kind: str, content: str) -> int:
     ).scalar()
 
 
-# origin "funded" limits a run to the startups from funding news, so the YC ones are not paid for again.
 def kept_startups(db, origin: str | None = None) -> list[dict]:
     rows = db.execute(text("""
         select startups.id, startups.yc_url, startups.website, organizations.name

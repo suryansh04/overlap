@@ -7,11 +7,9 @@ from app.pipeline.sources import kept_startups, save_source
 
 FIRECRAWL_SCRAPE_URL = "https://api.firecrawl.dev/v2/scrape"
 THIN_BIO_LENGTH = 80
-# The About page first, then the home page. That caps the cost at 2 credits per startup.
 PAGES_TO_TRY = ["/about", ""]
 
 
-# A slow or unreachable page gives None, so one bad site skips that page instead of stopping the whole run.
 def call_firecrawl(endpoint_url: str, request_body: dict) -> httpx.Response | None:
     try:
         return httpx.post(
@@ -44,7 +42,6 @@ def enrich_founders(origin: str | None = None):
             {**startup, "thin_founders": founder_names_with_thin_bios(db, startup["id"])}
             for startup in kept_startups(db, origin)
         ]
-        # A rerun after a stop does not pay again for pages it already saved.
         saved_sites = set(db.execute(text("select url from sources where kind = 'firecrawl'")).scalars())
     startups_to_enrich = [
         startup for startup in startups

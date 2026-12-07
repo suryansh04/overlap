@@ -15,7 +15,6 @@ def database_stats(db=Depends(get_db)):
                (select count(*) from person_best_email where confidence = 'verified') as verified_emails,
                (select count(*) from person_best_email where confidence not in ('verified', 'none')) as best_guess_emails
         from people""")
-    # Biggest teams first, so the hero shows the names visitors most likely know.
     featured_startups = fetch_all(db, """
         select organizations.name, startups.logo_url
         from startups join organizations on organizations.id = startups.organization_id

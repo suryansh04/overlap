@@ -45,7 +45,6 @@ def list_drafts(status: Literal["draft", "sent"] | None = None, user=Depends(cur
     return all_drafts(db, user["id"], status)
 
 
-# One draft per founder. A founder who already has an open draft keeps it, so nothing is written twice.
 @router.post("")
 def create_drafts(request: DraftRequest, user=Depends(current_user), db=Depends(get_db)):
     person_ids = list(dict.fromkeys(request.person_ids))
@@ -94,7 +93,6 @@ def edit_draft(message_id: int, edit: DraftEdit, user=Depends(current_user), db=
 def delete_draft(message_id: int, user=Depends(current_user), db=Depends(get_db)):
     draft = unsent_draft(db, user["id"], message_id)
     db.execute(text("delete from messages where id = :id"), {"id": message_id})
-    # A conversation with nothing sent yet goes too, so the founder shows as not contacted again.
     db.execute(text("""
         delete from threads where id = :thread_id and stage = 'drafted'
           and not exists (select 1 from messages where thread_id = :thread_id)"""), {"thread_id": draft["thread_id"]})
@@ -116,8 +114,7 @@ def send_draft(message_id: int, user=Depends(current_user), db=Depends(get_db)):
     draft = unsent_draft(db, user["id"], message_id)
     if not user["email"]:
         raise HTTPException(status_code=400, detail="Your account has no email address to send the demo email to.")
-    # Marked as sent first, inside this request's transaction: a second click waits for this one and then
-    # finds nothing left to send. If sending fails, the transaction is undone and it is a draft again.
+    # Claimed first in this transaction: a second click finds nothing to send, and a failed send rolls back.
     claimed = fetch_one(db, """
         update messages set status = 'sent', sent_via = 'demo', sent_to = :sent_to, sent_at = now(), updated_at = now()
         where id = :id and status = 'draft' returning id""", {"sent_to": user["email"], "id": message_id})
@@ -125,8 +122,7 @@ def send_draft(message_id: int, user=Depends(current_user), db=Depends(get_db)):
         raise HTTPException(status_code=400, detail="This email was already sent.")
 
     send_demo_email(user["email"], draft["full_name"], draft["founder_email"], draft["subject"], draft["body"])
-    # The first email moves the conversation to 'contacted' (the database trigger does it). A follow-up
-    # leaves the stage alone, so a conversation that got a reply doesn't fall back.
+    # Only the first email moves the stage (to 'contacted'), so a follow-up can't undo a reply.
     first_stage = "contacted" if draft["stage"] == "drafted" else None
     db.execute(text("""
         insert into thread_events (thread_id, user_id, event_type, to_stage)

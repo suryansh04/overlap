@@ -8,19 +8,15 @@ from app.db import engine
 from app.pipeline.sources import save_source
 from app.text_utils import domain_from_website, make_slug
 
-# Indian startups that raised money recently, picked by hand from a research sheet: each has a named round,
-# a news report or the company's own announcement, an India base and named founders.
 FUNDED_STARTUPS_CSV = Path(__file__).resolve().parents[3] / "data" / "funded_startups.csv"
 LOGO_URL = "https://www.google.com/s2/favicons?domain={domain}&sz=128"
 
 
-# "Series A (equity plus venture debt)" -> "Series A". A round the news only "reported" has no name to show.
 def short_text(value: str) -> str | None:
     value = re.split(r"\s*[(;/]", value)[0].strip()
     return None if not value or value.lower().startswith(("undisclosed", "reported", "funding announcement")) else value
 
 
-# "Anand Venkatraman; Ramesh Parthasarathy" with "Cofounder & CEO; Cofounder & CTO" -> one title per name.
 def founders_with_titles(row: dict) -> list[tuple[str, str]]:
     names = [name.strip() for name in row["contact_name"].split(";") if name.strip()]
     titles = [title.strip() for title in row["contact_role"].split(";") if title.strip()]
@@ -56,7 +52,6 @@ def save_funded_startup(db, row: dict) -> int:
             "organization_id": organization_id,
             "one_liner": row["what_they_do"].strip(),
             "website": row["website"].strip(),
-            # "Bengaluru (HSR Layout) and Wilmington, US" -> "Bengaluru": the first place named is the base.
             "location": re.split(r"\s*[(;/,]|\s+and\s+", row["location_or_remote"])[0].strip(),
             "is_hiring": bool(row["hiring_evidence"].strip()),
             "logo_url": LOGO_URL.format(domain=domain) if domain else None,
@@ -70,7 +65,6 @@ def save_funded_startup(db, row: dict) -> int:
 
 
 def save_founders(db, startup_id: int, row: dict):
-    # The sheet row is kept as a source, so the startup facts and any address on it can be checked.
     news_source_id = save_source(db, row["funding_source_url"].strip(), "funding_news", "\n".join([
         f"{row['name']}: {row['what_they_do']}",
         f"Funding: {row['funding_round']}, {row['funding_amount']}, {row['funding_date']}",

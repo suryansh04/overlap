@@ -16,13 +16,12 @@ class Settings(BaseSettings):
     firecrawl_api_key: str = ""
     email_verifier_api_key: str = ""
 
-    # Demo sender: a Brevo key and a sender address confirmed in Brevo. Demo emails only ever go to the signed-in user.
     brevo_api_key: str = ""
     demo_sender_email: str = ""
 
 
 settings = Settings()
 
-# We only ever use free AI models. Fail at startup instead of running up a bill.
+# Free models only: refuse to start rather than run up a bill.
 if not settings.openrouter_model.endswith(":free"):
     raise ValueError(f"OPENROUTER_MODEL must be a free model ending in ':free', got {settings.openrouter_model}")

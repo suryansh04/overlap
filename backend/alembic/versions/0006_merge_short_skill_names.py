@@ -15,13 +15,11 @@ def upgrade():
         ('llm', 'Large Language Models', 'large-language-models'),
         ('llms', 'Large Language Models', 'large-language-models');
 
-    -- A short name with no full-name twin is simply renamed.
     update skills set name = skill_renames.full_name, slug = skill_renames.full_slug
     from skill_renames
     where skills.slug = skill_renames.short_slug
       and not exists (select 1 from skills full_skill where full_skill.slug = skill_renames.full_slug);
 
-    -- A short name with a twin moves its people, users and aliases to the twin, then goes.
     create temporary table skill_merges on commit drop as
     select short_skill.id as short_id, full_skill.id as full_id
     from skill_renames
@@ -43,5 +41,4 @@ def upgrade():
 
 
 def downgrade():
-    # The merged rows can't be told apart again; the merge is safe to keep.
     pass

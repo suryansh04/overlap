@@ -62,8 +62,6 @@ def upgrade():
         before insert on thread_events
         for each row execute function apply_thread_event();
 
-    -- Scores every founder for one user. Each shared fact adds points and becomes a reason
-    -- the user can see, like {"kind": "school", "label": "IIT Bombay", "points": 30}.
     create function rank_people(p_user_id uuid, p_weights jsonb)
     returns table (person_id bigint, score integer, reasons jsonb)
     language sql stable as $$
@@ -91,7 +89,6 @@ def upgrade():
         join startups on startups.id = people.startup_id
         where startups.selection in ('rule_in', 'user_added')
     ),
-    -- The score is the sum of the points inside the reasons, so every bonus and cap lives here.
     school_points as (
         select educations.person_id,
                jsonb_agg(distinct jsonb_build_object(
@@ -129,7 +126,6 @@ def upgrade():
                         and person_skills.skill_id = user_skills.skill_id)
            or exists (select 1 from unnest(candidates.tags) as tag where lower(tag) = lower(skills.name))
     ),
-    -- Only the first few shared skills count, so skills alone can't pass skill_max points.
     skill_points as (
         select numbered.person_id,
                jsonb_agg(jsonb_build_object('kind', 'skill', 'label', numbered.name, 'points', weights.skill)) as reasons

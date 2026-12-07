@@ -5,7 +5,6 @@ down_revision = "0010"
 
 
 def upgrade():
-    # Startups now come from YC and from funding news, so the YC fields are only there for YC startups.
     op.execute("""
         alter table startups
             alter column yc_id drop not null,

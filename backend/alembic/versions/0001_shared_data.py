@@ -13,8 +13,6 @@ def upgrade():
     create type source_kind as enum ('yc_oss', 'yc_page', 'company_site', 'firecrawl');
     create type email_verdict as enum ('valid', 'invalid', 'catch_all', 'unknown', 'published');
 
-    -- Lookup tables: each school, company and skill is stored once,
-    -- so "IIT-B" and "IIT Bombay" point to the same row and matching is a simple join.
     create table organizations (
         id bigint generated always as identity primary key,
         name text not null,
@@ -46,7 +44,6 @@ def upgrade():
     );
     create index entity_aliases_trigram_idx on entity_aliases using gin (alias_normalised gin_trgm_ops);
 
-    -- Every page we read, so each fact can point back to where it came from.
     create table sources (
         id bigint generated always as identity primary key,
         url text not null unique,
@@ -97,7 +94,6 @@ def upgrade():
         unique (startup_id, full_name)
     );
 
-    -- Founder facts. "evidence" is the exact quote from the source that proves the fact.
     create table educations (
         id bigint generated always as identity primary key,
         person_id bigint not null references people (id) on delete cascade,
@@ -129,8 +125,6 @@ def upgrade():
         primary key (person_id, skill_id)
     );
 
-    -- Email finding. We check each domain once (has mail? accepts everything?),
-    -- then guess addresses per founder and keep every verifier answer.
     create table domain_checks (
         domain text primary key,
         has_mx boolean not null,
@@ -156,7 +150,6 @@ def upgrade():
         checked_at timestamptz not null default now()
     );
 
-    -- One best email per founder: a proven address wins, then a catch-all guess, else none.
     create view person_best_email as
     select distinct on (people.id)
         people.id as person_id,
