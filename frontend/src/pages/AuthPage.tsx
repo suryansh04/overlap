@@ -7,7 +7,6 @@ import { inkPillButton, textFieldClass, Wordmark } from '@/components/brand'
 import { useAuthSession } from '@/lib/auth-session'
 import { supabase } from '@/lib/supabase'
 
-// A paper plane taking off: the homepage footer shows the same plane after it has landed.
 const AUTH_IMAGE = '/images/auth-paper-plane.webp'
 const MIN_PASSWORD_LENGTH = 8
 const FIRST_APP_PAGE = '/dashboard'
@@ -15,7 +14,6 @@ const FIRST_APP_PAGE = '/dashboard'
 // the user's own address, so no founder gets a real email.
 const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
 
-// Everything that differs between the two pages. The layout and the form are shared.
 const AUTH_PAGE_TEXT = {
   'sign-up': {
     title: 'Create your account',
@@ -39,7 +37,6 @@ const AUTH_PAGE_TEXT = {
 
 type AuthMode = keyof typeof AUTH_PAGE_TEXT
 
-// The form's parts fade up one after another, like the rest of the site.
 const formVariants: Variants = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.07, delayChildren: 0.1 } },
@@ -52,7 +49,6 @@ const formItemVariants: Variants = {
 export default function AuthPage({ mode }: { mode: AuthMode }) {
   const { session } = useAuthSession()
   const location = useLocation()
-  // Once signed in (here, or already), go into the app, or back to the app page that sent the user here.
   if (session) return <Navigate to={location.state?.returnTo ?? FIRST_APP_PAGE} replace />
 
   return (
@@ -66,8 +62,6 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
   )
 }
 
-// On laptops the picture fills the left half and stays put while the form scrolls.
-// On phones and tablets it becomes a short band at the top.
 function AuthPicturePanel() {
   return (
     <aside className="relative isolate flex h-64 flex-col justify-between overflow-hidden p-5 sm:h-80 sm:p-9 lg:sticky lg:top-0 lg:h-svh lg:w-1/2 lg:p-12">
@@ -83,7 +77,6 @@ function AuthPicturePanel() {
           Back to home
         </Link>
       </div>
-      {/* Sits over the calm sky, above the meadow at the bottom of the picture. */}
       <div className="hidden lg:block lg:pb-[24svh]">
         <h1 className="max-w-md font-heading text-6xl leading-[1.02] tracking-tight text-balance">
           Your first <em className="text-sky-deep">good</em> cold email starts here
@@ -127,7 +120,6 @@ function AuthForm({ mode }: { mode: AuthMode }) {
     }
   }
 
-  // Leaves the site for Google's sign-in screen; Google then sends the user straight into the app.
   async function continueWithGoogle() {
     setErrorMessage('')
     const { error } = await supabase.auth.signInWithOAuth({
@@ -250,7 +242,6 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   )
 }
 
-// Google's four-colour "G", as Google asks sign-in buttons to show it.
 function GoogleLogo() {
   return (
     <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">

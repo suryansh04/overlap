@@ -1,6 +1,5 @@
 import type { APP_PAGES } from '@/components/app-shell'
 
-// Holds each app page's place until that page is built in a later step.
 export default function AppPagePlaceholder({ page }: { page: (typeof APP_PAGES)[number] }) {
   return (
     <div className="mx-auto max-w-6xl">

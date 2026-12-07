@@ -14,7 +14,6 @@ import OnboardingPage from '@/pages/OnboardingPage'
 
 export default function App() {
   return (
-    // Lenis makes the mouse wheel glide instead of jumping, and smooths clicks on "#section" links too.
     <ReactLenis root options={{ anchors: true }}>
       <AuthSessionProvider>
         <BrowserRouter>

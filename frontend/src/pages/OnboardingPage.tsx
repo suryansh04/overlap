@@ -14,7 +14,6 @@ const ONBOARDING_STEPS = ['Your resume', 'What we read', 'A few questions'] as c
 const PAGE_AFTER_ONBOARDING = '/people'
 const MAX_RESUME_MEGABYTES = 5
 
-// Each group of facts on the "What we read" step, and where its list sits in the profile.
 type FactListKey = keyof Profile['facts']
 const FACT_GROUPS: { kind: FactKind; title: string; listKey: FactListKey; addPlaceholder: string }[] = [
   { kind: 'education', title: 'Schools', listKey: 'educations', addPlaceholder: 'Add a school, e.g. IIT Delhi' },
@@ -33,7 +32,6 @@ const ROLE_OPTIONS = [
 ]
 // The most common startup tags in our data. Picking one of these gives the best chance of a match.
 const POPULAR_INTERESTS = ['Fintech', 'AI', 'SaaS', 'B2B', 'Education', 'Healthcare', 'Consumer', 'Marketplace', 'Payments', 'E-commerce', 'Insurance', 'Crypto / Web3', 'Recruiting', 'Productivity']
-// Where most of the startups are, so one tap fills the city.
 const POPULAR_CITIES = ['Bengaluru', 'Delhi', 'Gurugram', 'Mumbai', 'Hyderabad', 'Pune']
 
 const secondaryButtonClass =
@@ -113,7 +111,6 @@ export default function OnboardingPage() {
   )
 }
 
-// Three bars, like a progress strip: done and current steps are blue.
 function StepProgress({ currentStepIndex }: { currentStepIndex: number }) {
   return (
     <ol className="grid grid-cols-3 gap-2 sm:gap-4">
@@ -372,7 +369,6 @@ function FactsStep({
   )
 }
 
-// "B.Tech, Computer Science · 2019 – 2023" or "Software Engineer · 2023 – now".
 function describeFact(fact: ProfileFact) {
   const detail = [fact.title, fact.degree, fact.field].filter(Boolean).join(', ')
   const years = fact.start_year ? `${fact.start_year} – ${fact.end_year ?? 'now'}` : ''
@@ -385,7 +381,6 @@ const factKey = (fact: ProfileFact) => [fact.name, fact.title, fact.degree, fact
 function FactList({ facts, kind, onRemove }: { facts: ShownFact[]; kind: FactKind; onRemove: (fact: ShownFact) => void }) {
   if (facts.length === 0) return <p className="mt-3 text-sm text-ink/50">Nothing yet.</p>
 
-  // Skills are short, so they sit side by side as chips; the quote shows on hover.
   if (kind === 'skill') {
     return (
       <ul className="mt-4 flex flex-wrap gap-2">
@@ -479,14 +474,12 @@ function FactAdder({
   // The names the server found, and the text they were found for, so we know when an answer is still coming.
   const [foundNames, setFoundNames] = useState<{ searchText: string; names: FoundName[] }>({ searchText: '', names: [] })
   const [isListOpen, setIsListOpen] = useState(false)
-  // null means "not moved with the arrow keys yet", so the best choice is highlighted.
   const [movedToIndex, setMovedToIndex] = useState<number | null>(null)
   const listId = `${kind}-suggestions`
   const searchText = typedName.trim()
 
   useEffect(() => {
     if (searchText.length < MIN_SEARCH_LENGTH) return
-    // Wait until the user stops typing for a moment, so we do not ask the server on every key.
     const suggestionTimer = setTimeout(() => {
       fetchFromApi<FoundName[]>(`/profile/suggestions?kind=${kind}&search=${encodeURIComponent(searchText)}`)
         .then((names) => setFoundNames({ searchText, names }))
@@ -501,7 +494,6 @@ function FactAdder({
     searchText.length < MIN_SEARCH_LENGTH || isSearching ? [] : foundNames.names.filter((found) => !isListed(found.name))
   const suggestedNames = suggestions.map((found) => found.name)
   const typedNameIsSuggested = suggestedNames.some((name) => name.toLowerCase() === searchText.toLowerCase())
-  // The last choice is always "add what I typed", unless that exact name is already a suggestion.
   const choices =
     searchText && !isSearching && !typedNameIsSuggested && !isListed(searchText) ? [...suggestedNames, searchText] : suggestedNames
   const showList = isListOpen && (choices.length > 0 || isSearching)
@@ -625,7 +617,6 @@ function QuestionsStep({ profile, onBack }: { profile: Profile; onBack: () => vo
   const [pickedInterests, setPickedInterests] = useState(profile.interests ?? [])
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
-  // Interests the user typed themselves are shown as chips too, after the popular ones.
   const interestChoices = [...new Set([...POPULAR_INTERESTS, ...pickedInterests])]
 
   async function finishOnboarding(event: FormEvent) {
@@ -740,7 +731,6 @@ function ChoiceChip({ label, isPicked, onToggle, isSmall = false }: { label: str
   )
 }
 
-// A small box at the end of the interest chips. Enter adds what was typed as a new chip.
 function OwnInterestInput({ onAdd }: { onAdd: (interest: string) => void }) {
   const [typedInterest, setTypedInterest] = useState('')
 

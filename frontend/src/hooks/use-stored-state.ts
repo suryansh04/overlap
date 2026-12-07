@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 
-// Like useState, but the value is saved in the browser, so it is still there after a reload.
 export function useStoredState<Value extends string>(
   storageKey: string,
   isAllowedValue: (savedValue: string) => savedValue is Value,

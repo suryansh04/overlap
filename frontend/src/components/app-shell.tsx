@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   KanbanSquare,
@@ -36,16 +36,13 @@ export const APP_PAGES: AppPage[] = [
 ]
 const MENU_GROUPS = [...new Set(APP_PAGES.map((page) => page.menuGroup))]
 
-// Menu rows look like Bionis: the current page is a white card that sits slightly above the grey sidebar.
 const sidebarRowClass =
   'flex h-12 items-center gap-2.5 rounded-xl border border-transparent text-base tracking-tight whitespace-nowrap text-muted-foreground transition-colors hover:bg-sidebar-accent [&_svg]:size-5 [&_svg]:shrink-0'
-// Collapsed, each row is a square icon button; open, it is a full-width row with its name.
 const sidebarRowSizeClass = (isCollapsed: boolean) => (isCollapsed ? 'size-11 justify-center self-center' : 'w-full px-3')
 const currentPageRowClass =
   'border-border! bg-background! font-medium text-foreground! shadow-[1px_2px_12px_rgba(158,158,158,0.08)] dark:border-transparent! dark:bg-sidebar-accent! dark:shadow-[1px_2px_12px_rgba(0,0,0,0.25)]'
 
 // The theme is set here and not on the whole site, because the homepage and sign-in pages are always light.
-// The layout follows Watermelon UI's Bionis dashboard.
 type SidebarMode = 'expanded' | 'collapsed'
 const isSidebarMode = (savedValue: string): savedValue is SidebarMode =>
   savedValue === 'expanded' || savedValue === 'collapsed'
@@ -56,10 +53,6 @@ export function AppShell() {
   const [sidebarMode, setSidebarMode] = useStoredState('overlap-sidebar', isSidebarMode, () => 'expanded')
   const isSidebarCollapsed = sidebarMode === 'collapsed'
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const { pathname } = useLocation()
-
-  // Picking a page in the phone menu should close it.
-  useEffect(() => setIsMobileMenuOpen(false), [pathname])
 
   return (
     <div className={`${theme} min-h-svh bg-background text-foreground lg:flex`}>
@@ -119,8 +112,6 @@ export function AppShell() {
   )
 }
 
-// The same menu on laptops (always shown, with a collapse button) and on phones (in the slide-out panel,
-// with a close button).
 function SidebarContent({
   theme,
   onToggleTheme,
@@ -181,6 +172,7 @@ function SidebarContent({
                 key={page.path}
                 to={page.path}
                 title={isCollapsed ? page.label : undefined}
+                onClick={onClose}
                 className={({ isActive }) => `${rowClass} ${isActive ? currentPageRowClass : ''}`}
               >
                 <page.icon />

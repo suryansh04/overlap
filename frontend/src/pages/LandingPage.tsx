@@ -39,26 +39,20 @@ import { useDatabaseStats, type DatabaseStats } from '@/hooks/use-database-stats
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useAuthSession } from '@/lib/auth-session'
 
-// Background from Watermelon UI's Hero 9 block.
 const BACKGROUND_IMAGE = '/images/hero-meadow.webp'
 // The colour at the very top of that picture, so the picture can fade into it without a visible edge.
 const SKY_TOP_COLOR = 'bg-[#62a7fd]'
-// A softer, dreamier meadow made for the "How it works" picture, so the floating cards stay easy to read.
 const HOW_IT_WORKS_IMAGE = '/images/how-it-works-meadow.webp'
-// Painted pictures for the two panels in "The data", in the same style as the rest of the page.
 const SOURCES_PANEL_IMAGE = '/images/sources-card-meadow.webp'
 const EMAIL_PANEL_IMAGE = '/images/email-card-mailbox.webp'
-// A paper plane folded from a letter, landed on a hill: the email has arrived.
 const FOOTER_IMAGE = '/images/footer-paper-plane.webp'
 
 const whitePillButton =
   'group inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-white/90 px-5 text-sm font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.08),0_12px_30px_rgba(255,255,255,0.18)] backdrop-blur-md transition hover:bg-white active:scale-[0.96]'
-// A thin line that grows from the left under the link on hover, and shrinks back when the mouse leaves.
 // It is a background that changes width, not a scaled element, so it stays exactly 1px thick the whole time.
 const navLinkWithUnderline =
   'py-1 text-sm font-medium bg-[linear-gradient(currentColor,currentColor)] bg-no-repeat bg-left-bottom bg-[length:0%_1px] transition-[background-size] duration-300 ease-out hover:bg-[length:100%_1px]'
 
-// Each child fades up, one after another.
 // Only frosted elements may fade themselves: if a parent fades, the browser stops blurring
 // what is behind them, and they flash solid white until the fade ends.
 const staggerChildren: Variants = {
@@ -70,13 +64,8 @@ const riseIntoPlace: Variants = {
   visible: { opacity: 1, y: 0, transition: { type: 'spring', damping: 26, stiffness: 100 } },
 }
 
-// On phones and tablets the "How it works" steps play by themselves, this long each.
-// On laptops they follow the scroll instead.
 const STEP_PLAY_SECONDS = 7
-// One soft, slow-ending curve for every "How it works" change, so nothing snaps.
 const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const
-// A step's card drifts in as the old one drifts out, so the two overlap like a crossfade.
-// Inside the card the rows appear one by one, as if the app were filling it in.
 // (Nothing in these cards is frosted glass, so fading the whole card is safe.)
 const sceneVariants: Variants = {
   hidden: { opacity: 0, y: 16, transition: { duration: 0.35, ease: SMOOTH_EASE } },
@@ -156,9 +145,7 @@ const DATA_SOURCES = [
 // so every screen size gets full rows with no gaps.
 const WALL_LOGO_COUNT = 13
 const WALL_LOGO_COUNT_SMALL_SCREENS = 5
-// The hero badge shows this many logos.
 const BADGE_LOGO_COUNT = 4
-// Links starting with # scroll within this page; the others open another page.
 const FOOTER_LINK_GROUPS = [
   { title: 'Product', links: [{ label: 'How it works', to: '#how-it-works' }, { label: 'The data', to: '#the-data' }] },
   { title: 'Account', links: [{ label: 'Sign in', to: '/sign-in' }, { label: 'Create account', to: '/sign-up' }] },
@@ -182,10 +169,8 @@ export default function LandingPage() {
 }
 
 
-// The picture fills the section, pinned to the top so the text sits on calm sky, not on the busy meadow.
 // On tall phone screens the picture would zoom in and put the meadow behind the text, so there it starts
 // lower and fades into a plain sky colour at its top edge.
-// A soft white glow behind the text (no visible edge) lifts contrast without hiding the picture.
 function SkyBackground() {
   return (
     <>
@@ -203,8 +188,6 @@ function ArrowIcon() {
   return <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
 }
 
-// On laptops every link sits in the bar. On phones and tablets they move into a menu
-// behind a hamburger button, so the bar never gets crowded.
 function SiteHeader() {
   const { session } = useAuthSession()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -338,8 +321,6 @@ function HeroSection({ stats }: { stats: DatabaseStats | null }) {
   )
 }
 
-// Real logos from our database, stacked like avatars, then a count of the startups not pictured.
-// Sized like the badge in Watermelon's Hero 9 (28px tall, 12px text, 20px logos), so it stays quiet next to the headline.
 // It is information only, so it is not a link.
 function StartupsBadge({ stats }: { stats: DatabaseStats | null }) {
   const badgeLogos = stats?.featured_startups.slice(0, BADGE_LOGO_COUNT) ?? []
@@ -377,7 +358,6 @@ function SectionHeading({ eyebrow, children }: { eyebrow: string; children: Reac
   )
 }
 
-// The picture on the left shows one step at a time; the list on the right says which.
 // Laptops: the section pins in place and each bit of scrolling moves to the next step.
 // Phones and tablets: there is no room to pin it, so the steps play by themselves and a tap jumps to one.
 function HowItWorksSection() {
@@ -388,7 +368,6 @@ function HowItWorksSection() {
   const followsScroll = useMediaQuery('(min-width: 1024px)')
   const lenis = useLenis()
   const [activeStepIndex, setActiveStepIndex] = useState(0)
-  // How far the current step has played, from 0 to 1. Fills the blue bars.
   const activeStepProgress = useMotionValue(0)
   const stepCount = HOW_IT_WORKS_STEPS.length
 
@@ -414,7 +393,6 @@ function HowItWorksSection() {
   function showStep(index: number) {
     const scrollTrack = scrollTrackRef.current
     if (!followsScroll || !scrollTrack) return setActiveStepIndex(index)
-    // Scroll to the spot where that step begins (a little past it), and the scroll does the rest.
     const trackTop = scrollTrack.getBoundingClientRect().top + window.scrollY
     const scrollableDistance = scrollTrack.offsetHeight - window.innerHeight
     lenis?.scrollTo(trackTop + (scrollableDistance * (index + 0.1)) / stepCount)
@@ -448,7 +426,6 @@ function HowItWorksSection() {
             </div>
 
             <div className="flex flex-col justify-center">
-              {/* Each step has its own short line on the left; the current step's line fills up in blue. */}
               <ol className="space-y-4">
                 {HOW_IT_WORKS_STEPS.map((step, index) => {
                   const isActive = index === activeStepIndex
@@ -492,8 +469,6 @@ function HowItWorksSection() {
   )
 }
 
-// One step's picture: a small label saying what the app is doing, and a card showing the result.
-// Every step is always on the page; switching only fades them in and out, so the old and new steps blend.
 function StepScene({
   step,
   isShown,
@@ -522,7 +497,6 @@ function StepScene({
   )
 }
 
-// A small, simplified screen of the app: a header row, then rows of content.
 function MiniAppCard({ children }: { children: ReactNode }) {
   return (
     <div className="w-full max-w-sm overflow-hidden rounded-2xl bg-white text-sm text-ink shadow-[0_24px_60px_-20px_rgba(12,34,54,0.5)] ring-1 ring-ink/5">
@@ -551,7 +525,6 @@ function MiniAppCardRow({ children }: { children: ReactNode }) {
   )
 }
 
-// One fact read from the resume, with what kind of fact it is on the right.
 function FactRow({ icon: Icon, label, detail, kind }: { icon: LucideIcon; label: string; detail?: string; kind: string }) {
   return (
     <MiniAppCardRow>
@@ -567,7 +540,6 @@ function FactRow({ icon: Icon, label, detail, kind }: { icon: LucideIcon; label:
   )
 }
 
-// One founder match, with the facts you share with them on the right.
 function FounderRow({ initials, name, role, sharedFacts }: { initials: string; name: string; role: string; sharedFacts: string[] }) {
   return (
     <MiniAppCardRow>
@@ -589,7 +561,6 @@ function FounderRow({ initials, name, role, sharedFacts }: { initials: string; n
   )
 }
 
-// A fact in the email, highlighted, with the number of the source it came from.
 function SourcedFact({ sourceNumber, children }: { sourceNumber: number; children: ReactNode }) {
   return (
     <mark className="rounded bg-sky/10 px-1 text-sky-deep">
@@ -657,9 +628,7 @@ function DataSection({ stats, isServerWaking }: { stats: DatabaseStats | null; i
   )
 }
 
-// One grid of startup logos and our numbers together, so the proof and the size of the database read as one.
 // "Founders" is the biggest tile on purpose: it is the number that matters most to someone writing emails.
-// Tiles of different sizes pack into full rows (grid-flow-dense); while the numbers load, grey tiles hold their place.
 function DatabaseWall({ stats }: { stats: DatabaseStats | null }) {
   const wallLogos = stats?.featured_startups.slice(0, WALL_LOGO_COUNT) ?? []
   const logosNotShownOnLaptops = stats ? stats.startups - WALL_LOGO_COUNT : 0
@@ -708,7 +677,6 @@ function DatabaseWall({ stats }: { stats: DatabaseStats | null }) {
   )
 }
 
-// A number tile two cells wide: the number in the heading font, the label under it.
 function WallNumber({ value, label, className }: { value: number | undefined; label: string; className: string }) {
   return (
     <div className={`${className} col-span-2 flex flex-col justify-center px-6`}>
@@ -718,8 +686,6 @@ function WallNumber({ value, label, className }: { value: number | undefined; la
   )
 }
 
-// A wide panel: a small tag, a title and a sentence, then one piece of evidence; and a painted picture beside it.
-// The second panel puts its picture first, so the two panels zig-zag down the page.
 function DataPanel({
   tag,
   title,
@@ -754,7 +720,6 @@ function DataPanel({
   )
 }
 
-// How sure we are of each founder's email: one bar split into three parts, with a key under it.
 function EmailConfidenceBar({ stats }: { stats: DatabaseStats | null }) {
   if (!stats) return <div className="h-2.5 animate-pulse rounded-full bg-ink/10" />
 

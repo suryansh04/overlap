@@ -4,7 +4,6 @@ import { fetchFromApi } from '@/lib/api'
 
 export type FactKind = 'education' | 'experience' | 'skill'
 
-// One school, job or skill. "evidence" is the line from the resume it came from, or "Added by you".
 export type ProfileFact = {
   id: number
   name: string

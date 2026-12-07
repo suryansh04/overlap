@@ -10,13 +10,11 @@
 @theme inline {
     --font-heading: 'Instrument Serif', 'Times New Roman', serif;
     --font-sans: 'Inter Variable', sans-serif;
-    /* Colours that match the homepage background, so every screen feels the same. */
     --color-sky: #0a7fd1;
     --color-sky-deep: #075f9e;
     --color-ink: #0c2236;
     --color-paper: #f6f4ee;
     --color-sand: #b1a073;
-    /* The homepage background deepens from white to these blues as you scroll down. */
     --color-mist: #edf5fd;
     /* The colour at the very top of the footer picture, so the page fades into it without an edge. */
     --color-sky-pale: #d8ecfe;
@@ -60,8 +58,6 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* App colours, laid out like Bionis. Light: white with a soft grey sidebar and the homepage's sky blue.
-   Dark: deep night-sky navy. */
 :root {
     --background: #ffffff;
     --foreground: #0c2236;

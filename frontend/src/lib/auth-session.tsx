@@ -7,8 +7,6 @@ type AuthSessionState = { session: Session | null; isCheckingSession: boolean }
 
 const AuthSessionContext = createContext<AuthSessionState>({ session: null, isCheckingSession: true })
 
-// Keeps one copy of "who is signed in" for the whole app, and updates it on sign in, sign out
-// and when Google sends the user back.
 export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const [authSessionState, setAuthSessionState] = useState<AuthSessionState>({
     session: null,
