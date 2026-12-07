@@ -10,7 +10,7 @@ Sending is a demo: every email goes to **your own inbox**, never to a founder. T
 |---|---|
 | Indian YC startups loaded | 165 (active, India), 69 kept by the shortlist rules |
 | Founders | 135, of which 118 have schools, employers or skills extracted with a quote from a source page |
-| Founder emails | 46 verified, 75 unconfirmed (company accepts every address), 14 none |
+| Founder emails | 54 verified, 70 unconfirmed (company accepts every address), 11 none |
 
 ## How it works
 

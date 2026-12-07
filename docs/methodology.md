@@ -31,17 +31,18 @@ I did not scrape LinkedIn (its terms forbid it); the LinkedIn URL from YC is sto
 For each founder, stop at the first good answer:
 
 1. **Published:** an address at the company's domain printed on a page about them that clearly belongs to them (not hello@ or team@). 10 found.
-2. **Domain check:** does the domain receive email at all (MX record)? 66 of 68 domains do.
-3. **Catch-all check:** one made-up address per domain goes to the verifier. If the server accepts it, it accepts everything, so checks prove nothing there. 40 of 66 domains are catch-all; their founders get the most common pattern as an "unconfirmed" address and no more checks are spent.
-4. **Pattern guesses**, most common first (first@, first.last@, flast@, …), checked with MyEmailVerifier until the first "valid". The free plan allows 100 checks a day, so I verified a sample, richest profiles first.
+2. **GitHub commits:** a founder's public commits carry the email they commit with; one at the company's domain is theirs. Free, and it found 6, including two where the pattern guess was wrong.
+3. **Domain check:** does the domain receive email at all (MX record)? 66 of 67 domains do. Websites that are an app-store or social page are not used as a domain, and one startup that moved domain was updated.
+4. **Catch-all check:** one made-up address per domain goes to the verifier. If the server accepts it, it accepts everything, so checks prove nothing there. 40 of 66 domains are catch-all; their founders get the most common pattern as an "unconfirmed" address and no more checks are spent.
+5. **Pattern guesses**, most common first (first@, first.last@, flast@, …, plus both parts of two-word first names such as "Sri Teja"), checked with MyEmailVerifier until the first "valid". The free plan allows 100 checks a day, so I verified a sample, richest profiles first.
 
 | Result | Founders |
 |---|---|
-| Verified (valid or published) | 46 |
-| Unconfirmed (catch-all domain) | 75 |
-| None | 14 |
+| Verified (valid, published or GitHub) | 54 |
+| Unconfirmed (catch-all domain) | 70 |
+| None | 11 |
 
-121 verifier checks were used: 36 valid, 71 invalid, 14 unknown. The app shows the confidence next to every address, so the user knows which emails are proven. I did not check addresses over SMTP myself: most networks block port 25, and it looks like abuse to mail servers.
+124 verifier checks were used: 38 valid, 73 invalid, 13 unknown (an "unknown" is checked again on the next run). The app shows the confidence next to every address, so the user knows which emails are proven. I did not check addresses over SMTP myself: most networks block port 25, and it looks like abuse to mail servers.
 
 ## Matching and personalisation
 
@@ -89,7 +90,7 @@ Free-tier limits set the speed instead of the price: 100 verifier checks a day m
 
 - **YC only.** Clean, public and legal data, but it misses good Indian startups outside YC.
 - **Thin profiles.** About 1 in 8 founders has no bio, and a few have no facts at all; they still rank on interests, city and hiring.
-- **Best-guess emails.** 75 founders are at catch-all domains, where no check can prove an address. The app labels them clearly instead of pretending.
+- **Unconfirmed emails.** 70 founders are at catch-all domains, where no check can prove an address. The app labels them clearly instead of pretending.
 - **Points, not meaning.** Ranking counts shared facts; it does not see that "payments" and "fintech" are related.
 - **Demo sending.** Emails come from a shared demo address (through Brevo) and go only to the user. Sending from the user's own Gmail was designed (Google sign-in with send permission) but cut for time (DECISION D-14).
 - **Free-tier speed.** The free AI and verifier limits slow down large runs; the API stays responsive by skipping busy models and falling back to code.
