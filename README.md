@@ -23,7 +23,7 @@
 
 <br>
 
-Overlap helps a job seeker write cold emails to founders of Indian startups. Upload your resume, and Overlap ranks 152 founders (from YC and from recent funding news) by what you genuinely share with them: a school, an employer, skills, an interest, a city. Every shared fact comes with a quote and a link to where it was found. Pick founders, and Overlap writes a short email from those facts only; you edit it, send it, and track the conversation from first email to coffee chat.
+Overlap helps a job seeker write cold emails to founders of Indian startups. Upload your resume, and Overlap ranks 152 founders (from YC and from recent funding news) by what you genuinely share with them: a school, an employer, skills, an interest, a city. Every shared school, employer and skill comes with the founder's own words and a link to where they were found. Pick founders, and Overlap writes a short email from those facts only; you edit it, send it, and track the conversation from first email to coffee chat.
 
 Sending is a demo: every email goes to **your own inbox**, never to a founder. The server picks the recipient, so nothing in the browser can change it.
 
@@ -55,12 +55,12 @@ Sending is a demo: every email goes to **your own inbox**, never to a founder. T
     <td width="50%" valign="top">
       <img src=".github/assets/what-we-read.png" alt="The onboarding step that shows the schools and jobs read from the resume, each with its quote">
       <h3>A resume you can check</h3>
-      The resume is read twice: by the AI and by code (the skills section and job titles), so a listed skill is not lost. Every school, job and skill shows the line it came from, and you can remove or add any of them.
+      Upload a PDF (up to 5 MB). It is read twice: by the AI and by code (the skills section and job titles), so a listed skill is not lost. Every school, job and skill shows the line it came from, and you can remove or add any of them.
     </td>
   </tr>
 </table>
 
-Also: 10 founders suggested each day (best matches you have not written to, at most two per startup), drafting up to 10 emails at once, a dashboard with your numbers, what is coming up and an activity map, filters for shared school or job, hiring, verified email and recently funded, <kbd>/</kbd> to search, and every page laid out for phone, tablet and laptop.
+Also: 10 suggested founders (your best matches you have not written to, at most two per startup), drafting up to 10 emails at once, a dashboard with your numbers, what is coming up and an activity map, filters for shared school or job, hiring, verified email and recently funded, <kbd>/</kbd> to search, and every page laid out for phone, tablet and laptop.
 
 ## How it works
 
@@ -70,17 +70,17 @@ Also: 10 founders suggested each day (best matches you have not written to, at m
   <img alt="How Overlap works: you use the React app on Vercel, which signs you in with Supabase Auth and calls FastAPI on Render; FastAPI keeps your profile, ranking, drafts and Tracker in Supabase Postgres, asks Groq to read resumes and write one paragraph per email, and sends the demo email to your own inbox through Brevo. A data pipeline, run by hand, fills the database with startups, founders, facts and emails, each saved with its source." src=".github/assets/architecture-light.png" width="100%">
 </picture>
 
-1. **Collect.** A command-line pipeline loads active Indian YC startups from the public yc-oss dataset and keeps 69 by simple rules (team size, batch year, tech focus) and a manual keep/drop list. It adds 12 recently funded Indian startups, picked by hand from funding news: each has a named round, a news report or the company's own announcement, an India base and named founders. Founders come from each YC page, the company's About page, launch posts, Hacker News and web search. LinkedIn is not scraped.
+1. **Collect.** A command-line pipeline loads the 165 active Indian YC startups from the public yc-oss dataset and keeps 69 by simple rules (a team of 5 to 500, a 2020 batch or later, a tech focus) and a manual keep/drop list. It adds 12 recently funded Indian startups, picked by hand from funding news: each has a named round, a news report or the company's own announcement, an India base and named founders. Founders come from each YC page; YC launch posts, Hacker News, web search (Firecrawl) and, for short bios, the company's About page add more about them. LinkedIn is not scraped.
 2. **Extract facts.** An open-weight model on Groq pulls schools, employers and skills out of those pages, each with a quote. Code keeps a fact only if its quote really is in the page, and saves its source.
-3. **Find emails.** For each founder, the first proof wins: an address published on a page about them, then their public GitHub commits, then the usual patterns (first@, first.last@, …) checked with a verifier. For the founders still left, work addresses found by hand in SignalHire are checked with the same verifier before they are loaded; personal addresses are never loaded. Domains that accept every address are found first and their guesses labelled Unconfirmed, never Verified.
-4. **Rank.** One SQL function, `rank_people`, scores every founder for you: a shared school 30 points (plus 10 for the same degree or overlapping years), a shared employer 25, shared skills 5 each up to 20, an interest the startup works on 15, the same city 10, hiring 10, a role fit 5. Each reason is kept with its points, so every rank can be explained.
-5. **Write.** The AI writes only the middle paragraph and the subject, from the top shared facts and the startup's one-liner. Code rejects names that are not in the facts, filler words and anything about you; after three tries, a plain template built from the facts is used.
+3. **Find emails.** For each founder, the first proof wins: an address published on a page about them, then an address in their public GitHub commits. Otherwise the company's domain is checked for mail (MX) and for accepting every address (catch-all); on a normal domain the usual patterns (first@, first.last@, …) are checked with MyEmailVerifier, within its free daily limit. On a catch-all domain no check can prove an address, so the most common pattern is shown as Unconfirmed. For the founders still left, work addresses found by hand in SignalHire are checked with the same verifier before they are loaded; personal addresses are never loaded.
+4. **Rank.** One SQL function, `rank_people`, scores every founder for you: a shared school 30 points (plus 10 for the same degree or overlapping years), a shared employer 25, shared skills 5 each up to 20, an interest the startup works on 15, the same city 10, hiring 10, a role fit 5, and 3 more (not shown) for a verified email. Each reason is kept with its points, so every rank can be explained.
+5. **Write.** The AI writes only the middle paragraph and the subject, from up to two shared facts and the startup's one-liner, each shown beside the draft with its source. Code rejects names that are not in the facts, filler words, anything about you and emails over 120 words; after three tries, a plain template built from the facts is used.
 6. **Send.** Brevo delivers the email to the signed-in user's own address, with the founder's address shown in the subject.
 
 | Founder data | |
 | --- | --- |
-| Startups | 69 YC (kept from 165 active in India) and 12 recently funded |
-| Founders | 152, of which 132 have facts with a quote and a source |
+| Startups | 80: 68 YC startups with founders listed, and 12 recently funded |
+| Founders | 152, of which 133 have schools, employers or skills with a quote and a source |
 | Emails | 63 verified, 81 unconfirmed (no check can prove the address), 8 not found |
 
 ## Tech stack
@@ -88,18 +88,18 @@ Also: 10 founders suggested each day (best matches you have not written to, at m
 | Layer | Tools |
 | --- | --- |
 | Frontend | React 19, React Router, TypeScript, Vite, Tailwind CSS 4, Motion, Lenis, Lucide icons, Instrument Serif and Inter |
-| Backend | FastAPI, Pydantic, SQLAlchemy 2, Alembic (plain SQL migrations), httpx, pypdf, Python 3.11+ |
-| AI | `openai/gpt-oss-120b` on Groq's free tier, with two more Groq models and a free OpenRouter model as backups. Only free models are allowed: the server refuses to start with a paid one |
-| Founder data | yc-oss, YC company pages, Firecrawl, Hacker News search, GitHub commit search, MyEmailVerifier |
+| Backend | FastAPI, Pydantic, SQLAlchemy 2 with psycopg, Alembic (plain SQL migrations), httpx, pypdf, dnspython, PyJWT, Python 3.11+ |
+| AI | `openai/gpt-oss-120b` on Groq's free tier, with two more Groq models and a free OpenRouter model as backups. The OpenRouter model must end in `:free`, or the server refuses to start |
+| Founder data | yc-oss, YC company pages, Firecrawl, Hacker News search, GitHub commit search, DNS (MX) lookups, MyEmailVerifier, and SignalHire (by hand) |
 | Database and auth | Supabase Postgres (row-level security, `pg_trgm`) and Supabase Auth (Google or email) |
 | Email | Brevo's email API (Render's free plan blocks SMTP) |
 | Hosting | Vercel (frontend), Render (API), UptimeRobot (keeps the free API awake) |
 
 ## Run locally
 
-**You need:** Node.js 20.19+ or 22.12+, Python 3.11+, a [Supabase](https://supabase.com) project, a [Groq](https://console.groq.com) API key and a [Brevo](https://www.brevo.com) API key. The data commands also need [Firecrawl](https://www.firecrawl.dev) and [MyEmailVerifier](https://myemailverifier.com) keys.
+**You need:** Node.js 20.19+ or 22.12+, Python 3.11+, a [Supabase](https://supabase.com) project, a [Groq](https://console.groq.com) API key, and a [Brevo](https://www.brevo.com) API key to send the demo emails. The data commands also need [Firecrawl](https://www.firecrawl.dev) and [MyEmailVerifier](https://myemailverifier.com) keys.
 
-**1. Sign-in.** In Supabase, turn on Email (and Google, if you want it) under Authentication, and add `http://localhost:5173/**` to the redirect URLs.
+**1. Sign-in.** In Supabase, turn on Email (and Google, if you want it) under Authentication, and add `http://localhost:5173/**` to the redirect URLs. Turn off "Confirm email" unless you set up your own SMTP: Supabase's built-in mail only reaches your project's team members.
 
 **2. Backend.**
 
@@ -151,12 +151,12 @@ python -m app.cli import-funded              # the funded startups in data/funde
 python -m app.cli enrich                     # company About pages (--funded: the funded ones only)
 python -m app.cli research                   # launch posts, Hacker News, web search (also takes --funded)
 python -m app.cli extract                    # schools, employers and skills, each with its quote
-python -m app.cli resolve-emails --verify 40 # published, GitHub, patterns, and up to 40 verifier checks
-python -m app.cli import-found-emails file.csv  # work emails found elsewhere (SignalHire), each checked first
+python -m app.cli resolve-emails --verify 40 # published, GitHub, MX, catch-all; verifier for up to 40 founders
+python -m app.cli import-found-emails file.csv  # work emails found by hand (SignalHire), each checked first
 python -m app.cli rerank                     # rank again for every user, so new founders show up
 ```
 
-To deploy, `render.yaml` describes the API on Render (health check `/health`), and Vercel builds `frontend` as the root folder. Add the live address to Supabase's Site URL and redirect URLs and to the Google OAuth client, and point an UptimeRobot monitor at `/health` every 5 minutes.
+To deploy, `render.yaml` describes the API on Render (health check `/health`; set the backend values in Render's dashboard), and Vercel builds `frontend` as the root folder (set the three `VITE_` values there). Add the live address to Supabase's Site URL and redirect URLs and to the Google OAuth client, and point an UptimeRobot monitor at `/health` every 5 minutes so the free API does not fall asleep.
 
 ## Project structure
 
@@ -165,7 +165,7 @@ backend/
   app/
     main.py             the API: CORS, routes, /health
     routes/             profile and resume, people, drafts, Tracker (pipeline), dashboard, stats
-    pipeline/           the data commands: sync, shortlist, scrape, import, enrich, research, extract, emails
+    pipeline/           the data commands: sync, shortlist, scrape, import, enrich, research, extract, emails, found emails
     fact_extraction.py  reads facts from resumes and founder pages, keeping only quoted ones
     ranking.py          runs rank_people for a user and keeps the reasons
     drafting.py         writes and checks the email paragraph and subject
@@ -179,7 +179,7 @@ frontend/
     components/         app shell, shared UI (dropdown, dialogs, badges), route guards
     hooks/  lib/        data loading with a short cache, drafting, profile, API and types
 data/                   shortlist.csv and funded_startups.csv
-docs/                   methodology.md, the build plan and the design spec
+docs/                   methodology.md, two explainers (matching, catch-all emails), the build plan and the design spec
 DECISION.md             every important choice and its trade-off
 ```
 
