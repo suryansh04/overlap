@@ -7,6 +7,7 @@ from app.llm import ask_for_json
 MAX_EMAIL_WORDS = 120
 MAX_DRAFT_ATTEMPTS = 3
 MAX_SHARED_FACTS = 2
+BANNED_SUBJECT_WORDS = ["connection", "connecting", "learning", "opportunit", "quick question", ":", "?", " and "]
 # Word starts, so "leverag" also catches "leveraging" and "synerg" catches "synergies".
 BANNED_PHRASES = [
     "hope this email finds you", "came across your profile", "passion", "synerg", "leverag", "game-chang",
@@ -34,7 +35,17 @@ Rules:
   both went there, maybe years apart: write "we both studied at", never "together".
 - 2 or 3 sentences, at most 60 words. Plain, warm, specific. No flattery.
 - Do not greet, do not introduce the sender, do not ask for anything: other parts of the email do that.
-- The subject is at most 8 words, in sentence case (only the first word and names start with a capital).
+- The subject is 3 to 7 words, in sentence case (only the first word and names start with a capital).
+  It reads like a note from a peer: the strongest shared fact plus one specific detail of what the startup
+  builds. Use a school's short form in the subject when one is given. Say "alum" only for a shared school
+  or employer. Good subjects, each shaped differently:
+    "IIT Delhi alum on Spark Studio's voice tutors"
+    "Fellow BCG alum, about Hiration's resume builder"
+    "From one IIT Bombay grad to Lab0"
+    "Event tech at Zuddl, from a fellow SaaS fan"
+    "Your take on AI for construction sites" (when nothing is shared)
+  Never in a subject: "and" joining two topics, a colon, a question mark, an emoji, or the words
+  connection, connecting, learning, opportunity, quick question.
 - fact_ids_used lists the ids of the facts you used.
 - Never use a word that starts with any of these: """ + ", ".join(BANNED_PHRASES) + "."
 
@@ -116,11 +127,23 @@ def capitalised_words_outside(texts: list[str], allowed_text: str) -> set[str]:
     return unknown_words
 
 
+def short_school_name(school_name: str) -> str:
+    for short_name, full_name in SHORT_SCHOOL_NAMES.items():
+        if school_name.lower().startswith(full_name.lower()):
+            rest = school_name[len(full_name):].lstrip(" ,")
+            return f"{short_name} {rest}".strip()
+    return school_name
+
+
 def in_sentence_case(subject: str, allowed_text: str) -> str:
     allowed_words = {word.lower() for word in re.findall(r"[A-Za-z0-9]+", allowed_text)}
     words = subject.split(" ")
+    words[0] = words[0][:1].upper() + words[0][1:]
     return " ".join(words[:1] + [
-        word[:1].lower() + word[1:] if word[:1].isupper() and word.lower() not in allowed_words and not looks_like_a_brand(word)
+        # Only the letters are compared, so "Zuddl's" or "Lab0," still counts as the name "Zuddl" or "Lab0".
+        word[:1].lower() + word[1:]
+        if word[:1].isupper() and re.match(r"[A-Za-z0-9]*", word).group().lower() not in allowed_words
+        and not looks_like_a_brand(word)
         else word
         for word in words[1:]
     ])
@@ -141,6 +164,9 @@ def problems_with_paragraph(answer: dict, facts: list[dict], allowed_text: str, 
     if not set(used_ids) <= {fact["id"] for fact in facts}:
         problems.append("fact_ids_used has ids that were not given.")
     filler = [phrase for phrase in BANNED_PHRASES if phrase in f"{subject} {paragraph}".lower()]
+    weak_subject = [word.strip() for word in BANNED_SUBJECT_WORDS if word in subject.lower()]
+    if weak_subject:
+        problems.append(f"The subject must not contain: {', '.join(weak_subject)}. Follow the good subject examples.")
     if filler:
         problems.append(f"Remove filler words: {', '.join(filler)}.")
     if fixed_word_count + len(paragraph.split()) > MAX_EMAIL_WORDS:
@@ -172,7 +198,8 @@ def template_paragraph(facts: list[dict], person: dict) -> dict:
     else:
         # A cut-off line ("...tasks just…") reads badly, so we leave it out.
         sentences.append(f"I have been following what {person['startup_name']} is building.")
-    subject = f"Fellow {shared[0]['label']} alum" if shared and shared[0]["kind"] == "school" else f"Quick question about {person['startup_name']}"
+    subject = (f"{short_school_name(shared[0]['label'])} alum, curious about {person['startup_name']}"
+               if shared and shared[0]["kind"] == "school" else f"Curious about what {person['startup_name']} is building")
     return {"subject": subject, "paragraph": " ".join(sentences), "fact_ids_used": [fact["id"] for fact in facts]}
 
 
@@ -208,6 +235,10 @@ def write_draft(db, user_id: str, person_id: int) -> dict:
     fixed_word_count = len(" ".join([greeting, intro, ask, signature]).split())
     request = (f"Founder: {person['full_name']}, {person['title'] or 'founder'} at {person['startup_name']}\n"
                "Facts:\n" + "\n".join(f"- {fact['id']}: {fact['text']}" for fact in facts))
+    school_short_forms = [f"{fact['label']} = {short_school_name(fact['label'])}" for fact in facts
+                          if fact.get("kind") == "school" and short_school_name(fact["label"]) != fact["label"]]
+    if school_short_forms:
+        request += "\nShort forms for the subject: " + "; ".join(school_short_forms)
 
     answer = None
     for _ in range(MAX_DRAFT_ATTEMPTS):

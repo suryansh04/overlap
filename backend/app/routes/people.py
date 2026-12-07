@@ -59,7 +59,8 @@ def list_people(
 def suggested_today(limit: int = Query(default=10, ge=1, le=MAX_SUGGESTIONS), user=Depends(current_user), db=Depends(get_db)):
     suggestions, picks_per_startup = [], {}
     for person in ranked_people(db, user["id"], None, False):
-        if person["stage"] not in (None, "drafted"):
+        # Anyone already drafted or emailed is left out, so each day's list is only new people.
+        if person["stage"] is not None:
             continue
         if picks_per_startup.get(person["startup_id"], 0) >= MAX_SUGGESTIONS_PER_STARTUP:
             continue
