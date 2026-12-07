@@ -27,6 +27,9 @@ EMAIL_PATTERNS = [
     ("firstl", "{first}{l}"),
     ("last", "{last}"),
 ]
+GITHUB_COMMIT_SEARCH = "https://api.github.com/search/commits"
+# GitHub allows 10 searches a minute without a key.
+SECONDS_BETWEEN_GITHUB_SEARCHES = 7
 
 
 # Out of free checks for today (or a bad key): we stop and keep what we have.
@@ -34,23 +37,28 @@ class VerifierStopped(Exception):
     pass
 
 
+# "José" -> "jose": accents become plain letters before anything else is dropped. Titles like "Dr." are left out.
+def plain_name_words(full_name: str) -> list[str]:
+    words = [word for word in full_name.lower().split() if not word.endswith(".")]
+    plain = [unicodedata.normalize("NFKD", word).encode("ascii", "ignore").decode() for word in words]
+    return [word for word in (re.sub(r"[^a-z]", "", word) for word in plain) if word]
+
+
 def email_guesses(full_name: str, domain: str) -> list[tuple[str, str]]:
-    # "José" -> "jose": accents become plain letters before anything else is dropped.
-    plain_names = [unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode() for name in first_and_last_name(full_name)]
-    names = [re.sub(r"[^a-z]", "", name) for name in plain_names]
-    first, last = names[0], names[-1] if len(names) > 1 else ""
-    if not first:
+    names = plain_name_words(full_name)
+    if not names:
         return []
+    first, last = names[0], names[-1] if len(names) > 1 else ""
     name_parts = {"first": first, "last": last, "f": first[0], "l": last[:1]}
-    guesses, seen_addresses = [], set()
-    for pattern, template in EMAIL_PATTERNS:
-        if not last and ("{last}" in template or "{l}" in template):
-            continue
-        address = f"{template.format(**name_parts)}@{domain}"
-        if address not in seen_addresses:
-            seen_addresses.add(address)
-            guesses.append((pattern, address))
-    return guesses
+    addresses = [
+        (pattern, f"{template.format(**name_parts)}@{domain}")
+        for pattern, template in EMAIL_PATTERNS
+        if last or ("{last}" not in template and "{l}" not in template)
+    ]
+    # Two-word first names are common in India: "Sri Teja Allaparthi" may be sriteja@ or teja@.
+    if len(names) > 2:
+        addresses += [("firstsecond", f"{first}{names[1]}@{domain}"), ("second", f"{names[1]}@{domain}")]
+    return list(dict.fromkeys(addresses))
 
 
 def domain_receives_email(domain: str) -> bool:
@@ -127,6 +135,28 @@ def published_address(db, founder: dict, guesses: list[tuple[str, str]]) -> str 
     return None
 
 
+# Developers' public commits carry the email they commit with. If it is at the company's domain, it is
+# theirs: as good as a published address, and free.
+def github_commit_address(founder: dict) -> str | None:
+    time.sleep(SECONDS_BETWEEN_GITHUB_SEARCHES)
+    try:
+        response = httpx.get(
+            GITHUB_COMMIT_SEARCH,
+            params={"q": f'author-name:"{founder["full_name"]}"', "per_page": 100},
+            headers={"Accept": "application/vnd.github+json"},
+            timeout=30,
+        )
+    except httpx.HTTPError:
+        return None
+    if response.status_code != 200:
+        return None
+    for item in response.json().get("items", []):
+        address = item["commit"]["author"]["email"].lower()
+        if address.endswith("@" + founder["domain"]):
+            return address
+    return None
+
+
 def save_candidate(db, person_id: int, address: str, pattern: str, priority: int) -> int:
     return db.execute(
         text("""
@@ -139,8 +169,10 @@ def save_candidate(db, person_id: int, address: str, pattern: str, priority: int
     ).scalar()
 
 
-# One verdict per address, so running the command again adds nothing new.
+# One verdict per address, so running the command again pays for nothing new. An "unknown" answer
+# (often a mail server asking us to try later) is replaced when a later check gives a real answer.
 def save_check(db, candidate_id: int, verdict: str, provider: str):
+    db.execute(text("delete from email_checks where candidate_id = :id and verdict = 'unknown'"), {"id": candidate_id})
     db.execute(
         text("""
         insert into email_checks (candidate_id, verdict, provider)
@@ -178,20 +210,31 @@ def run_free_steps(founders: list[dict]):
                 candidate_id = save_candidate(db, founder["id"], address, "published", 0)
                 save_check(db, candidate_id, "published", "page")
                 founder["published"] = address
+            has_proof = has_proven_address(db, founder["id"])
+        if not has_proof and (address := github_commit_address(founder)):
+            with engine.begin() as db:
+                candidate_id = save_candidate(db, founder["id"], address, "github", 0)
+                save_check(db, candidate_id, "published", "github")
+            founder["published"] = address
 
 
-def needs_verifier(db, founder: dict) -> bool:
-    return not db.execute(
+def has_proven_address(db, person_id: int) -> bool:
+    return db.execute(
         text("""
         select exists (
             select 1 from email_candidates join email_checks on email_checks.candidate_id = email_candidates.id
             where email_candidates.person_id = :person_id and email_checks.verdict in ('valid', 'published')
-        ) or exists (
-            select 1 from domain_checks where domain = :domain and (not has_mx or is_catch_all)
-        )
-        """),
-        {"person_id": founder["id"], "domain": founder["domain"]},
+        )"""),
+        {"person_id": person_id},
     ).scalar()
+
+
+def needs_verifier(db, founder: dict) -> bool:
+    domain_cannot_tell = db.execute(
+        text("select exists (select 1 from domain_checks where domain = :domain and (not has_mx or is_catch_all))"),
+        {"domain": founder["domain"]},
+    ).scalar()
+    return not has_proven_address(db, founder["id"]) and not domain_cannot_tell
 
 
 def domain_is_catch_all(domain: str) -> bool:
@@ -220,8 +263,8 @@ def verify_founder(founder: dict) -> str:
         ).all()
     for candidate in candidates:
         verdict = candidate.verdict
-        # A re-run never pays twice for the same address.
-        if verdict is None:
+        # A re-run never pays twice for the same address, except to retry an "unknown" answer.
+        if verdict in (None, "unknown"):
             verdict = check_address(candidate.address)
             with engine.begin() as db:
                 save_check(db, candidate.id, verdict, VERIFIER_NAME)

@@ -11,6 +11,13 @@ def make_slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", spell_out_symbols(text)).strip("-")
 
 
+# Some startups list an app store or social page as their website. Guessing "name@play.google.com" is wrong.
+NOT_COMPANY_SITES = {
+    "play.google.com", "apps.apple.com", "linkedin.com", "twitter.com", "x.com", "facebook.com", "instagram.com",
+    "linktr.ee", "github.com", "medium.com", "notion.site", "substack.com", "youtube.com",
+}
+
+
 def domain_from_website(website: str | None) -> str | None:
     if not website:
         return None
@@ -18,8 +25,8 @@ def domain_from_website(website: str | None) -> str | None:
     website = website.split(",")[0].strip()
     if "://" not in website:
         website = "https://" + website
-    host = urlparse(website).netloc.lower()
-    return host.removeprefix("www.") or None
+    host = urlparse(website).netloc.lower().removeprefix("www.")
+    return host if host and host not in NOT_COMPANY_SITES else None
 
 
 # Only the paragraphs that name the person, so the AI reads less and can't mix people up.
