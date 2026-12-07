@@ -2,9 +2,14 @@ import re
 from urllib.parse import urlparse
 
 
+def spell_out_symbols(text: str) -> str:
+    """'C++ and C#' -> 'c plus plus and c sharp'. Without this, C++, C# and C would all look like 'c'."""
+    return text.lower().replace("+", " plus ").replace("#", " sharp ")
+
+
 def make_slug(text: str) -> str:
     """'IIT Bombay (IITB)' -> 'iit-bombay-iitb'"""
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return re.sub(r"[^a-z0-9]+", "-", spell_out_symbols(text)).strip("-")
 
 
 def domain_from_website(website: str | None) -> str | None:

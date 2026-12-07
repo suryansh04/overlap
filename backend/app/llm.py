@@ -30,15 +30,15 @@ def call_provider(url: str, api_key: str, request_body: dict) -> dict:
     raise RuntimeError("unreachable")
 
 
-def ask_for_json(system_prompt: str, user_prompt: str) -> dict:
+def ask_for_json(system_prompt: str, user_prompt: str, reasoning_effort: str = "low") -> dict:
+    """reasoning_effort "low" keeps big batch jobs under the free limits; "medium" thinks harder for one-off reads."""
     common_body = {
         "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
         "response_format": {"type": "json_object"},
         "temperature": 0.2,
     }
     groq_bodies = [
-        # Low reasoning effort keeps each call small, so we stay under Groq's free tokens-per-minute limit.
-        {**common_body, "model": model, **({"reasoning_effort": "low"} if model.startswith("openai/") else {})}
+        {**common_body, "model": model, **({"reasoning_effort": reasoning_effort} if model.startswith("openai/") else {})}
         for model in [settings.groq_model, *GROQ_BACKUP_MODELS]
     ]
     providers = [(GROQ_URL, settings.groq_api_key, body) for body in groq_bodies] + [
