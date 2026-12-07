@@ -39,7 +39,7 @@ import { useDatabaseStats, type DatabaseStats } from '@/hooks/use-database-stats
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useAuthSession } from '@/lib/auth-session'
 
-const BACKGROUND_IMAGE = '/images/hero-meadow.webp'
+const BACKGROUND_IMAGE = '/images/hero-paths.webp'
 const SKY_TOP_COLOR = 'bg-[#62a7fd]'
 const HOW_IT_WORKS_IMAGE = '/images/how-it-works-meadow.webp'
 const SOURCES_PANEL_IMAGE = '/images/sources-card-meadow.webp'
