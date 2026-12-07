@@ -152,10 +152,9 @@ const BADGE_STARTUPS = [
   { name: 'Zuddl', logo_url: '/images/badge/zuddl.png' },
   { name: 'Codingal', logo_url: '/images/badge/codingal.png' },
 ]
-const FOOTER_LINK_GROUPS = [
-  { title: 'Product', links: [{ label: 'How it works', to: '#how-it-works' }, { label: 'The data', to: '#the-data' }] },
-  { title: 'Account', links: [{ label: 'Sign in', to: '/sign-in' }, { label: 'Create account', to: '/sign-up' }] },
-]
+const PRODUCT_LINKS = [{ label: 'How it works', to: '#how-it-works' }, { label: 'The data', to: '#the-data' }]
+const SIGNED_OUT_LINKS = [{ label: 'Sign in', to: '/sign-in' }, { label: 'Create account', to: '/sign-up' }]
+const SIGNED_IN_LINKS = [{ label: 'Open app', to: '/dashboard' }]
 
 export default function LandingPage() {
   const { stats, isServerWaking } = useDatabaseStats()
@@ -193,6 +192,17 @@ function ArrowIcon() {
   return <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
 }
 
+// Signed-in visitors go straight into the app, like the menu's "Open app"; others start by making an account.
+function StartLink({ className, label = 'Get started', onClick }: { className: string; label?: string; onClick?: () => void }) {
+  const { session } = useAuthSession()
+  return (
+    <Link to={session ? '/dashboard' : '/sign-up'} onClick={onClick} className={className}>
+      {session ? 'Open app' : label}
+      <ArrowIcon />
+    </Link>
+  )
+}
+
 function SiteHeader() {
   const { session } = useAuthSession()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -217,22 +227,12 @@ function SiteHeader() {
         <a href="#the-data" className={navLinkWithUnderline}>The data</a>
       </nav>
       <div className="col-start-3 hidden items-center justify-end gap-6 md:flex">
-        {session ? (
-          <Link to="/dashboard" className={whitePillButton}>
-            Open app
-            <ArrowIcon />
+        {!session && (
+          <Link to="/sign-in" className={navLinkWithUnderline}>
+            Sign in
           </Link>
-        ) : (
-          <>
-            <Link to="/sign-in" className={navLinkWithUnderline}>
-              Sign in
-            </Link>
-            <Link to="/sign-up" className={whitePillButton}>
-              Get started
-              <ArrowIcon />
-            </Link>
-          </>
         )}
+        <StartLink className={whitePillButton} />
       </div>
 
       <button
@@ -260,22 +260,12 @@ function SiteHeader() {
             <a href="#the-data" onClick={closeMenu} className="rounded-2xl px-4 py-3 font-medium hover:bg-white/70">
               The data
             </a>
-            {session ? (
-              <Link to="/dashboard" onClick={closeMenu} className={`${inkPillButton} mt-2`}>
-                Open app
-                <ArrowIcon />
+            {!session && (
+              <Link to="/sign-in" onClick={closeMenu} className="rounded-2xl px-4 py-3 font-medium hover:bg-white/70">
+                Sign in
               </Link>
-            ) : (
-              <>
-                <Link to="/sign-in" onClick={closeMenu} className="rounded-2xl px-4 py-3 font-medium hover:bg-white/70">
-                  Sign in
-                </Link>
-                <Link to="/sign-up" onClick={closeMenu} className={`${inkPillButton} mt-2`}>
-                  Get started
-                  <ArrowIcon />
-                </Link>
-              </>
             )}
+            <StartLink onClick={closeMenu} className={`${inkPillButton} mt-2`} />
           </motion.nav>
         )}
       </AnimatePresence>
@@ -312,10 +302,7 @@ function HeroSection({ stats }: { stats: DatabaseStats | null }) {
         </motion.p>
         {/* One clear action. "How it works" is already in the menu, so a second button here would only compete. */}
         <motion.div variants={riseIntoPlace} className="mt-8">
-          <Link to="/sign-up" className={inkPillButton}>
-            Get started
-            <ArrowIcon />
-          </Link>
+          <StartLink className={inkPillButton} />
         </motion.div>
         <motion.p variants={riseIntoPlace} className="mt-4 text-sm text-balance text-ink/85">
           Free to try · Demo emails go only to your own inbox
@@ -459,10 +446,7 @@ function HowItWorksSection() {
                   )
                 })}
               </ol>
-              <Link to="/sign-up" className={`${inkPillButton} mt-10 self-start`}>
-                Get started for free
-                <ArrowIcon />
-              </Link>
+              <StartLink className={`${inkPillButton} mt-10 self-start`} label="Get started for free" />
             </div>
           </div>
         </div>
@@ -752,6 +736,11 @@ function EmailConfidenceBar({ stats }: { stats: DatabaseStats | null }) {
 }
 
 function SiteFooter() {
+  const { session } = useAuthSession()
+  const linkGroups = [
+    { title: 'Product', links: PRODUCT_LINKS },
+    { title: 'Account', links: session ? SIGNED_IN_LINKS : SIGNED_OUT_LINKS },
+  ]
   return (
     <footer className="relative isolate overflow-hidden bg-sky-pale">
       {/* Pinned to the bottom so the paper plane always shows; its top fades into the plain sky colour above. */}
@@ -766,13 +755,10 @@ function SiteFooter() {
             <h2 className="max-w-2xl font-heading text-4xl leading-[1.05] tracking-tight text-balance md:text-6xl">
               Write your first <em className="text-sky-deep">good</em> cold email today
             </h2>
-            <Link to="/sign-up" className={`${inkPillButton} mt-8`}>
-              Get started
-              <ArrowIcon />
-            </Link>
+            <StartLink className={`${inkPillButton} mt-8`} />
           </div>
           <nav className="grid grid-cols-2 gap-x-16 sm:w-fit">
-            {FOOTER_LINK_GROUPS.map((group) => (
+            {linkGroups.map((group) => (
               <div key={group.title}>
                 <p className="font-heading text-xl">{group.title}</p>
                 <ul className="mt-4 space-y-3 text-ink/70">

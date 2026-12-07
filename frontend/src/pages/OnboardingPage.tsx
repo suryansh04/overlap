@@ -92,7 +92,7 @@ export default function OnboardingPage() {
           <span className="h-4 w-px bg-ink/15" />
           {/* People who came from Settings to edit their profile can leave without going through every step. */}
           {profile?.onboarded_at ? (
-            <Link to={PAGE_AFTER_ONBOARDING} className="transition hover:text-ink">
+            <Link to="/dashboard" className="transition hover:text-ink">
               Back to app
             </Link>
           ) : (

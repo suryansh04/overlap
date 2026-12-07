@@ -9,9 +9,8 @@ import { supabase } from '@/lib/supabase'
 
 const AUTH_IMAGE = '/images/auth-paper-plane.webp'
 const MIN_PASSWORD_LENGTH = 8
+// A new account is sent on to setup from there, so signed-in visitors always land in the same place.
 const FIRST_APP_PAGE = '/dashboard'
-// A brand-new account has no profile yet, so it goes straight to setting one up.
-const NEW_ACCOUNT_PAGE = '/onboarding'
 
 const AUTH_PAGE_TEXT = {
   'sign-up': {
@@ -48,7 +47,7 @@ const formItemVariants: Variants = {
 export default function AuthPage({ mode }: { mode: AuthMode }) {
   const { session } = useAuthSession()
   const location = useLocation()
-  if (session) return <Navigate to={location.state?.returnTo ?? (mode === 'sign-up' ? NEW_ACCOUNT_PAGE : FIRST_APP_PAGE)} replace />
+  if (session) return <Navigate to={location.state?.returnTo ?? FIRST_APP_PAGE} replace />
 
   return (
     <div className="flex min-h-svh flex-col bg-linear-to-b from-white to-mist text-ink lg:flex-row">
