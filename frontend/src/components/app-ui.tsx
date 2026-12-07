@@ -143,14 +143,14 @@ const EMAIL_BADGES: Record<EmailConfidence, { label: string; shortLabel: string;
     label: 'Verified email',
     shortLabel: 'Verified',
     icon: MailCheck,
-    className: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+    className: 'bg-emerald-50 text-emerald-700',
     explanation: 'The mail server confirmed this address, or the founder published it.',
   },
   catch_all_guess: {
     label: 'Unconfirmed email',
     shortLabel: 'Unconfirmed',
     icon: MailWarning,
-    className: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
+    className: 'bg-amber-50 text-amber-700',
     explanation:
       "Built from their company's usual email pattern. Their mail server accepts every address, so it can't confirm this one.",
   },
@@ -192,7 +192,7 @@ export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: (
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
     >
       <span>{message}</span>
       {onRetry && (

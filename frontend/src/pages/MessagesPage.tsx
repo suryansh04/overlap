@@ -117,7 +117,7 @@ export default function MessagesPage() {
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200"
+          className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
         >
           <span className="flex items-center gap-2">
             <Check className="size-4 shrink-0" />
@@ -406,7 +406,7 @@ function DraftEditor({
             {isWorking && pendingAction === null ? 'Rewriting…' : 'Rewrite'}
           </button>
           <span
-            className={`ml-2 text-xs ${words > SUGGESTED_MAX_WORDS ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}
+            className={`ml-2 text-xs ${words > SUGGESTED_MAX_WORDS ? 'text-amber-600' : 'text-muted-foreground'}`}
           >
             {words} words{words > SUGGESTED_MAX_WORDS && ' · shorter emails get more replies'}
           </span>
@@ -450,7 +450,7 @@ function SaveStatus({ state }: { state: SaveState }) {
   const text = { saved: 'Saved', unsaved: 'Unsaved', saving: 'Saving…', failed: 'Not saved' }[state]
   return (
     <span
-      className={`shrink-0 text-xs ${state === 'failed' ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'}`}
+      className={`shrink-0 text-xs ${state === 'failed' ? 'text-red-600' : 'text-muted-foreground'}`}
       aria-live="polite"
     >
       {text}

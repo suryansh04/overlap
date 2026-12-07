@@ -240,7 +240,7 @@ function UpcomingSteps({ threads, now }: { threads: PipelineThread[] | null; now
                 </span>
               </span>
               <span
-                className={`shrink-0 text-xs ${isLate ? 'font-medium text-red-600 dark:text-red-400' : 'text-muted-foreground'}`}
+                className={`shrink-0 text-xs ${isLate ? 'font-medium text-red-600' : 'text-muted-foreground'}`}
               >
                 {isMeeting ? dateAndTime(when) : isLate ? `Overdue · ${shortDate(when)}` : shortDate(when)}
               </span>

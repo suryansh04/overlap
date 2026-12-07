@@ -7,11 +7,8 @@ import {
   Loader2,
   LogOut,
   Mail,
-  Moon,
-  Palette,
   PenLine,
   ShieldCheck,
-  Sun,
   UserRound,
   Wrench,
   type LucideIcon,
@@ -22,12 +19,10 @@ import {
   ErrorBanner,
   LoadingRows,
   PageHeader,
-  SegmentedControl,
   appPrimaryButton,
   appSecondaryButton,
   appTextFieldClass,
 } from '@/components/app-ui'
-import { useShellTheme } from '@/components/app-shell'
 import { useProfile, type Profile } from '@/hooks/use-profile'
 import { fetchFromApi } from '@/lib/api'
 import { useAuthSession } from '@/lib/auth-session'
@@ -45,7 +40,6 @@ const SECTIONS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'profile', label: 'Profile', icon: UserRound },
   { id: 'template', label: 'Email template', icon: PenLine },
   { id: 'sending', label: 'Sending', icon: Mail },
-  { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'account', label: 'Account', icon: LogOut },
 ]
 
@@ -76,7 +70,6 @@ export default function SettingsPage() {
             <ProfileSection profile={profile} />
             <TemplateSection profile={profile} onSaved={setProfile} />
             <SendingSection />
-            <AppearanceSection />
             <AccountSection />
           </div>
         </div>
@@ -386,32 +379,13 @@ function SendingSection() {
           </>
         }
       >
-        <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-emerald-50 px-3 text-sm font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+        <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-emerald-50 px-3 text-sm font-medium text-emerald-700">
           <ShieldCheck className="size-4" />
           Safe mode on
         </span>
       </SettingsRow>
       <SettingsRow label="Who can change the recipient" hint="Only the server. It always sends to the address you signed in with.">
         <span className="text-sm text-muted-foreground">Locked</span>
-      </SettingsRow>
-    </SettingsSection>
-  )
-}
-
-function AppearanceSection() {
-  const { theme, setTheme } = useShellTheme()
-  return (
-    <SettingsSection id="appearance" title="Appearance" description="How Overlap looks on this device.">
-      <SettingsRow label="Theme" hint="The homepage and sign-in pages always stay light.">
-        <SegmentedControl
-          label="Theme"
-          value={theme}
-          onChange={setTheme}
-          options={[
-            { value: 'light', label: 'Light', icon: Sun },
-            { value: 'dark', label: 'Dark', icon: Moon },
-          ]}
-        />
       </SettingsRow>
     </SettingsSection>
   )

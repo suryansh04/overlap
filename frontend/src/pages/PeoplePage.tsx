@@ -748,12 +748,12 @@ function StartupCard({ startup }: { startup: PersonDossier['startup'] }) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-medium">{startup.name}</h3>
             {startup.batch && (
-              <span className="rounded-full bg-[#fb651e]/10 px-2 py-0.5 text-xs font-medium text-[#c2410c] dark:text-[#fb923c]">
+              <span className="rounded-full bg-[#fb651e]/10 px-2 py-0.5 text-xs font-medium text-[#c2410c]">
                 YC {startup.batch}
               </span>
             )}
             {startup.is_hiring && (
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
                 Hiring
               </span>
             )}

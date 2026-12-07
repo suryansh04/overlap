@@ -6,28 +6,20 @@ import {
   LogOut,
   Mail,
   Menu,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
   ShieldCheck,
-  Sun,
   Users,
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
 import { Wordmark } from '@/components/brand'
-import { useAppTheme, type AppTheme } from '@/hooks/use-app-theme'
 import { useStoredState } from '@/hooks/use-stored-state'
 import { useAuthSession } from '@/lib/auth-session'
 import { supabase } from '@/lib/supabase'
-
-type AppShellContext = { theme: AppTheme; setTheme: (theme: AppTheme) => void }
-
-// Pages inside the shell (like Settings) change the theme through the shell, so the menu and page stay in step.
-export const useShellTheme = () => useOutletContext<AppShellContext>()
 
 type AppPage = { path: string; label: string; icon: LucideIcon; menuGroup: string }
 
@@ -45,21 +37,19 @@ const sidebarRowClass =
   'flex h-12 items-center gap-2.5 rounded-xl border border-transparent text-base tracking-tight whitespace-nowrap text-muted-foreground transition-colors hover:bg-sidebar-accent [&_svg]:size-5 [&_svg]:shrink-0'
 const sidebarRowSizeClass = (isCollapsed: boolean) => (isCollapsed ? 'size-11 justify-center self-center' : 'w-full px-3')
 const currentPageRowClass =
-  'border-border! bg-background! font-medium text-foreground! shadow-[1px_2px_12px_rgba(158,158,158,0.08)] dark:border-transparent! dark:bg-sidebar-accent! dark:shadow-[1px_2px_12px_rgba(0,0,0,0.25)]'
+  'border-border! bg-background! font-medium text-foreground! shadow-[1px_2px_12px_rgba(158,158,158,0.08)]'
 
-// The theme is set here and not on the whole site, because the homepage and sign-in pages are always light.
 type SidebarMode = 'expanded' | 'collapsed'
 const isSidebarMode = (savedValue: string): savedValue is SidebarMode => savedValue === 'expanded' || savedValue === 'collapsed'
 
 export function AppShell() {
-  const { theme, setTheme, toggleTheme } = useAppTheme()
   // Laptops only: the sidebar can shrink to icons to give the page more room. We remember the choice.
   const [sidebarMode, setSidebarMode] = useStoredState('overlap-sidebar', isSidebarMode, () => 'expanded')
   const isSidebarCollapsed = sidebarMode === 'collapsed'
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   return (
-    <div className={`${theme} min-h-svh bg-background text-foreground lg:flex`}>
+    <div className="min-h-svh bg-background text-foreground lg:flex">
       {/* data-lenis-prevent lets the mouse wheel scroll the menu itself; otherwise smooth scrolling takes the wheel. */}
       <aside
         data-lenis-prevent
@@ -68,8 +58,6 @@ export function AppShell() {
         }`}
       >
         <SidebarContent
-          theme={theme}
-          onToggleTheme={toggleTheme}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapsed={() => setSidebarMode(isSidebarCollapsed ? 'expanded' : 'collapsed')}
         />
@@ -96,8 +84,6 @@ export function AppShell() {
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
             >
               <SidebarContent
-                theme={theme}
-                onToggleTheme={toggleTheme}
                 isCollapsed={false}
                 onClose={() => setIsMobileMenuOpen(false)}
               />
@@ -111,7 +97,7 @@ export function AppShell() {
         <main className="px-4 py-6 md:px-8 md:py-10">
           {/* Pages load on demand; this keeps the menu on screen while the next one arrives. */}
           <Suspense>
-            <Outlet context={{ theme, setTheme } satisfies AppShellContext} />
+            <Outlet />
           </Suspense>
         </main>
       </div>
@@ -120,20 +106,15 @@ export function AppShell() {
 }
 
 function SidebarContent({
-  theme,
-  onToggleTheme,
   isCollapsed,
   onToggleCollapsed,
   onClose,
 }: {
-  theme: AppTheme
-  onToggleTheme: () => void
   isCollapsed: boolean
   onToggleCollapsed?: () => void
   onClose?: () => void
 }) {
   const rowClass = `${sidebarRowClass} ${sidebarRowSizeClass(isCollapsed)}`
-  const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode'
   const navigate = useNavigate()
 
   async function signOut() {
@@ -193,10 +174,6 @@ function SidebarContent({
       <div className="flex flex-col gap-6 border-t px-3 py-3">
         {!isCollapsed && <DemoSafetyCard />}
         <div className="flex flex-col gap-2">
-          <button type="button" onClick={onToggleTheme} title={isCollapsed ? themeLabel : undefined} className={rowClass}>
-            {theme === 'dark' ? <Sun /> : <Moon />}
-            {!isCollapsed && themeLabel}
-          </button>
           <button type="button" onClick={signOut} title={isCollapsed ? 'Sign out' : undefined} className={rowClass}>
             <LogOut />
             {!isCollapsed && 'Sign out'}

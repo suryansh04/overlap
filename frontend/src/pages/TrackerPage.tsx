@@ -296,7 +296,7 @@ function ThreadCard({
             <p className="truncate text-primary">
               {thread.next_step}
               {thread.due_date && (
-                <span className={overdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-muted-foreground'}>
+                <span className={overdue ? 'font-medium text-red-600' : 'text-muted-foreground'}>
                   {' '}
                   · {overdue ? 'overdue ' : ''}
                   {shortDate(thread.due_date)}
@@ -517,7 +517,7 @@ function ThreadDrawer({
             <div className="flex items-center justify-end gap-3">
               {saveResult === 'saved' && !isSaving && <span className="text-xs text-muted-foreground">Saved</span>}
               {saveResult === 'failed' && !isSaving && (
-                <span role="alert" className="text-xs text-red-600 dark:text-red-400">
+                <span role="alert" className="text-xs text-red-600">
                   Not saved. Try again.
                 </span>
               )}
