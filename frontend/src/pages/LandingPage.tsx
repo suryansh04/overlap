@@ -40,7 +40,6 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { useAuthSession } from '@/lib/auth-session'
 
 const BACKGROUND_IMAGE = '/images/hero-meadow.webp'
-// The colour at the very top of that picture, so the picture can fade into it without a visible edge.
 const SKY_TOP_COLOR = 'bg-[#62a7fd]'
 const HOW_IT_WORKS_IMAGE = '/images/how-it-works-meadow.webp'
 const SOURCES_PANEL_IMAGE = '/images/sources-card-meadow.webp'
@@ -49,12 +48,11 @@ const FOOTER_IMAGE = '/images/footer-paper-plane.webp'
 
 const whitePillButton =
   'group inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-white/90 px-5 text-sm font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.08),0_12px_30px_rgba(255,255,255,0.18)] backdrop-blur-md transition hover:bg-white active:scale-[0.96]'
-// It is a background that changes width, not a scaled element, so it stays exactly 1px thick the whole time.
+// A background that grows, not a scaled element, so the line stays 1px thick.
 const navLinkWithUnderline =
   'py-1 text-sm font-medium bg-[linear-gradient(currentColor,currentColor)] bg-no-repeat bg-left-bottom bg-[length:0%_1px] transition-[background-size] duration-300 ease-out hover:bg-[length:100%_1px]'
 
-// Only frosted elements may fade themselves: if a parent fades, the browser stops blurring
-// what is behind them, and they flash solid white until the fade ends.
+// Only frosted elements may fade themselves: a fading parent stops the blur and they flash white.
 const staggerChildren: Variants = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.15, delayChildren: 0.2 } },
@@ -66,7 +64,6 @@ const riseIntoPlace: Variants = {
 
 const STEP_PLAY_SECONDS = 7
 const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const
-// (Nothing in these cards is frosted glass, so fading the whole card is safe.)
 const sceneVariants: Variants = {
   hidden: { opacity: 0, y: 16, transition: { duration: 0.35, ease: SMOOTH_EASE } },
   visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: SMOOTH_EASE, delay: 0.15, delayChildren: 0.35, staggerChildren: 0.08 } },
@@ -76,7 +73,6 @@ const cardRowVariants: Variants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: SMOOTH_EASE } },
 }
 
-// A made-up example user and founders, so the pictures look like the real app without showing real people.
 const HOW_IT_WORKS_STEPS = [
   {
     title: 'Your resume',
@@ -141,11 +137,8 @@ const DATA_SOURCES = [
   { icon: MessagesSquare, name: 'Hacker News', takes: 'Launch threads' },
   { icon: Search, name: 'Web search', takes: 'Interviews and profiles' },
 ]
-// The wall of logos and numbers shows this many logos on laptops, and fewer on smaller screens,
-// so every screen size gets full rows with no gaps.
 const WALL_LOGO_COUNT = 13
 const WALL_LOGO_COUNT_SMALL_SCREENS = 5
-// The hero badge is the first thing people see, so its logos ship with the site instead of waiting for the server.
 const BADGE_STARTUPS = [
   { name: 'Advantage Club', logo_url: '/images/badge/advantage-club.png' },
   { name: 'Karbon Card', logo_url: '/images/badge/karbon-card.png' },
@@ -162,8 +155,6 @@ export default function LandingPage() {
   return (
     <div className="text-ink">
       <HeroSection stats={stats} />
-      {/* One sky behind the middle of the page: near white under the hero, deepening to the footer's sky,
-          so there are no colour edges between sections. */}
       <div className="bg-linear-to-b from-white via-mist to-sky-pale">
         <HowItWorksSection />
         <DataSection stats={stats} isServerWaking={isServerWaking} />
@@ -173,8 +164,6 @@ export default function LandingPage() {
   )
 }
 
-// On tall phone screens the picture would zoom in and put the meadow behind the text, so there it starts
-// lower and fades into a plain sky colour at its top edge.
 function SkyBackground() {
   return (
     <>
@@ -192,7 +181,6 @@ function ArrowIcon() {
   return <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
 }
 
-// Signed-in visitors go straight into the app, like the menu's "Open app"; others start by making an account.
 function StartLink({ className, label = 'Get started', onClick }: { className: string; label?: string; onClick?: () => void }) {
   const { session } = useAuthSession()
   return (
@@ -300,7 +288,6 @@ function HeroSection({ stats }: { stats: DatabaseStats | null }) {
           Find the founders who share your college, past company or skills, and write to them with facts you can
           check.
         </motion.p>
-        {/* One clear action. "How it works" is already in the menu, so a second button here would only compete. */}
         <motion.div variants={riseIntoPlace} className="mt-8">
           <StartLink className={inkPillButton} />
         </motion.div>
@@ -312,7 +299,6 @@ function HeroSection({ stats }: { stats: DatabaseStats | null }) {
   )
 }
 
-// It is information only, so it is not a link.
 function StartupsBadge({ stats }: { stats: DatabaseStats | null }) {
   const startupsNotPictured = stats ? stats.startups - BADGE_STARTUPS.length : 0
 
@@ -348,8 +334,6 @@ function SectionHeading({ eyebrow, children }: { eyebrow: string; children: Reac
   )
 }
 
-// Laptops: the section pins in place and each bit of scrolling moves to the next step.
-// Phones and tablets: there is no room to pin it, so the steps play by themselves and a tap jumps to one.
 function HowItWorksSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const scrollTrackRef = useRef<HTMLDivElement>(null)
@@ -434,7 +418,6 @@ function HowItWorksSection() {
                         <span className={`transition-colors duration-500 ${isActive ? 'text-sky' : ''}`}>0{index + 1}</span>
                         {step.title}
                       </button>
-                      {/* Opens by growing a grid row from 0 to full height, which the browser animates smoothly. */}
                       <div
                         className={`grid transition-[grid-template-rows,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${isActive ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
                       >
@@ -614,7 +597,6 @@ function DataSection({ stats, isServerWaking }: { stats: DatabaseStats | null; i
   )
 }
 
-// "Founders" is the biggest tile on purpose: it is the number that matters most to someone writing emails.
 function DatabaseWall({ stats }: { stats: DatabaseStats | null }) {
   const wallLogos = stats?.featured_startups.slice(0, WALL_LOGO_COUNT) ?? []
   const logosNotShownOnLaptops = stats ? stats.startups - WALL_LOGO_COUNT : 0
@@ -743,7 +725,6 @@ function SiteFooter() {
   ]
   return (
     <footer className="relative isolate overflow-hidden bg-sky-pale">
-      {/* Pinned to the bottom so the paper plane always shows; its top fades into the plain sky colour above. */}
       <img
         src={FOOTER_IMAGE}
         alt=""

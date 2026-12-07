@@ -1,7 +1,6 @@
 export type ReasonKind = 'school' | 'employer' | 'skill' | 'interest' | 'city' | 'hiring' | 'role'
 export type MatchReason = { kind: ReasonKind; label: string; points: number }
 export type EmailConfidence = 'verified' | 'catch_all_guess' | 'none'
-// YC startups come from YC's directory; funded ones from funding news, picked by hand.
 export type StartupBacking = {
   origin: 'yc' | 'funded'
   batch: string | null

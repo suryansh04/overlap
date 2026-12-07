@@ -53,7 +53,6 @@ export default function TrackerPage() {
   const openThread = threads?.find((thread) => thread.id === openThreadId) ?? null
 
   // The board changes at once; if the server says no, the card goes back and we say why.
-  // Returns whether it saved, so the drawer only says "Saved" when it did.
   async function changeThread(thread: PipelineThread, change: ThreadChange) {
     setChangeError('')
     const shownChange: ThreadChange = { ...change }
@@ -73,7 +72,6 @@ export default function TrackerPage() {
 
   function moveThread(thread: PipelineThread, stage: PipelineStage) {
     if (stage === thread.stage) return
-    // Moving back undoes progress, so we ask first; the database also refuses it without "reopen".
     if (stageOrder(stage) < stageOrder(thread.stage)) setBackwardMove({ thread, stage })
     else changeThread(thread, { stage })
   }
@@ -110,7 +108,6 @@ export default function TrackerPage() {
       )}
 
       {threads && threads.length > 0 && (
-        // On smaller screens the columns scroll sideways; these chips show every stage and jump to it.
         <nav aria-label="Stages" className="-mb-2 flex gap-2 overflow-x-auto xl:hidden">
           {STAGES.map((stage) => (
             <button
@@ -371,8 +368,7 @@ function ThreadDrawer({
   const [isSaving, setIsSaving] = useState(false)
   const [saveResult, setSaveResult] = useState<'saved' | 'failed' | null>(null)
 
-  // A saved change can add a history line. updated_at changes only once the server has saved, while the board
-  // moves a card before that, so the history is fetched when updated_at changes.
+  // updated_at changes only once the server has saved (the board moves a card before that), so refetch on it.
   const [shownUpdatedAt, setShownUpdatedAt] = useState(thread.updated_at)
   if (shownUpdatedAt !== thread.updated_at) {
     setShownUpdatedAt(thread.updated_at)

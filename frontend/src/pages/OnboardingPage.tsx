@@ -30,9 +30,7 @@ const ROLE_OPTIONS = [
   { value: 'business', label: 'Business' },
   { value: 'growth', label: 'Growth' },
 ]
-// The most common startup tags in our data. Picking one of these gives the best chance of a match.
 const POPULAR_INTERESTS = ['Fintech', 'AI', 'SaaS', 'B2B', 'Education', 'Healthcare', 'Consumer', 'Marketplace', 'Payments', 'E-commerce', 'Insurance', 'Crypto / Web3', 'Recruiting', 'Productivity']
-// Startup hubs first: they show before anything is typed.
 const KNOWN_CITIES = [
   'Bengaluru', 'Delhi', 'New Delhi', 'Gurugram', 'Mumbai', 'Hyderabad', 'Pune', 'Noida', 'Chennai', 'Kolkata',
   'Ahmedabad', 'Jaipur', 'Chandigarh', 'Kochi', 'Indore', 'Lucknow', 'Bhopal', 'Coimbatore', 'Thiruvananthapuram',
@@ -47,7 +45,6 @@ const KNOWN_CITIES = [
   'San Francisco', 'New York', 'Seattle', 'Austin', 'Toronto', 'London', 'Berlin', 'Singapore', 'Dubai',
   'Abu Dhabi', 'Sydney',
 ]
-// Older or other names people type, so "Bangalore" finds Bengaluru and "Delhi" also finds New Delhi.
 const OTHER_CITY_NAMES: Record<string, string[]> = {
   Bengaluru: ['bangalore'],
   Mumbai: ['bombay'],
@@ -75,7 +72,6 @@ export default function OnboardingPage() {
   const lenis = useLenis()
   const signOut = useSignOut()
 
-  // A new step starts at the top, even if the button was at the bottom of a long page.
   function goToStep(newStepIndex: number) {
     setStepIndex(newStepIndex)
     lenis?.scrollTo(0, { immediate: true })
@@ -90,7 +86,6 @@ export default function OnboardingPage() {
             Step <span className="font-medium text-ink">{stepIndex + 1}</span> of {ONBOARDING_STEPS.length}
           </p>
           <span className="h-4 w-px bg-ink/15" />
-          {/* People who came from Settings to edit their profile can leave without going through every step. */}
           {profile?.onboarded_at ? (
             <Link to="/dashboard" className="transition hover:text-ink">
               Back to app
@@ -190,7 +185,6 @@ function StepButtons({ onBack, children }: { onBack: () => void; children: React
   )
 }
 
-// Shown one after another while the resume is read, so the wait feels like progress.
 const READING_MESSAGES = ['Reading your resume…', 'Finding your schools…', 'Finding where you have worked…', 'Finding your skills…']
 const READING_MESSAGE_MS = 3000
 
@@ -317,7 +311,6 @@ function ResumeStep({
   )
 }
 
-// A fact we have shown but the server has not saved yet. It has a temporary id until then.
 type ShownFact = ProfileFact & { isSaving?: boolean }
 
 function FactsStep({
@@ -332,8 +325,7 @@ function FactsStep({
   onContinue: () => void
 }) {
   const [changeError, setChangeError] = useState('')
-  // Each change re-ranks every founder on the server, which takes a moment. So the screen changes straight
-  // away, and the changes go to the server one after another: then the answer to the last one holds them all.
+  // Each change re-ranks on the server, so the screen changes at once and changes are sent one after another.
   const changeQueue = useRef(Promise.resolve())
   const changesWaiting = useRef(0)
   const hasNoFacts = FACT_GROUPS.every((group) => profile.facts[group.listKey].length === 0)
@@ -417,7 +409,7 @@ function describeFact(fact: ProfileFact) {
   return [detail, years].filter(Boolean).join(' · ')
 }
 
-// Keyed by what the fact says, not its id, so a just-added fact does not flicker when the server's saved copy replaces it.
+// Keyed by content, not id, so a just-added fact doesn't flicker when the saved copy replaces it.
 const factKey = (fact: ProfileFact) => [fact.name, fact.title, fact.degree, fact.start_year].join('|')
 
 function FactList({ facts, kind, onRemove }: { facts: ShownFact[]; kind: FactKind; onRemove: (fact: ShownFact) => void }) {
@@ -498,9 +490,7 @@ const MIN_SEARCH_LENGTH = 2
 
 type FoundName = { name: string; contains_search: boolean }
 
-// A text box with a list of names we already know under it, so "IIT Delhi" becomes the same school as in
-// the founder data. Pick one with a click, or with the arrow keys and Enter. Enter alone picks the top name only
-// when it holds everything typed ("flip" -> Flipkart); otherwise it adds exactly what was typed.
+// Enter picks the top name only when it holds everything typed ("flip" -> Flipkart), else adds what was typed.
 function FactAdder({
   kind,
   placeholder,
@@ -513,7 +503,6 @@ function FactAdder({
   onAdd: (name: string) => void
 }) {
   const [typedName, setTypedName] = useState('')
-  // The names the server found, and the text they were found for, so we know when an answer is still coming.
   const [foundNames, setFoundNames] = useState<{ searchText: string; names: FoundName[] }>({ searchText: '', names: [] })
   const [isListOpen, setIsListOpen] = useState(false)
   const [movedToIndex, setMovedToIndex] = useState<number | null>(null)
@@ -568,7 +557,6 @@ function FactAdder({
 
   function addHighlightedChoice(event: FormEvent) {
     event.preventDefault()
-    // Still looking for matches: the user pressed Enter on purpose, so add what they typed.
     const pickedName = !isSearching && choices.length > 0 ? choices[Math.min(highlightedIndex, choices.length - 1)] : searchText
     if (pickedName && !isListed(pickedName)) pickName(pickedName)
     else setTypedName('')
@@ -674,7 +662,6 @@ function QuestionsStep({
   const [saveError, setSaveError] = useState('')
   const interestChoices = [...new Set([...POPULAR_INTERESTS, ...pickedInterests])]
 
-  // "ai" picks the AI chip instead of adding a second one.
   function addOwnInterest(typedInterest: string) {
     const interest = interestChoices.find((choice) => choice.toLowerCase() === typedInterest.toLowerCase()) ?? typedInterest
     if (!pickedInterests.includes(interest)) setPickedInterests([...pickedInterests, interest])
@@ -691,7 +678,6 @@ function QuestionsStep({
         body: { full_name: fullName.trim(), grew_up: grewUp, city: livesIn, target_roles: pickedRoles, interests: pickedInterests },
       })
       onProfileChange(savedProfile)
-      // A new profile re-ranks every founder, so the old People and dashboard copies are out of date.
       forgetSavedAnswers('/people', '/dashboard')
       navigate(PAGE_AFTER_ONBOARDING)
     } catch (error) {
@@ -755,7 +741,6 @@ function QuestionsStep({
   )
 }
 
-// Suggests cities while typing, but any city can still be typed in full.
 function CityField({
   id,
   label,
@@ -776,7 +761,6 @@ function CityField({
   const matchingCities = KNOWN_CITIES.filter((city) => cityNames(city).some((name) => name.includes(searchText)))
     .sort((first, second) => Number(!startsWithSearch(first)) - Number(!startsWithSearch(second)))
     .slice(0, CITIES_SHOWN)
-  // Typing "delhi" still offers New Delhi; the list only steps aside once the one city left is picked.
   const isOnlyCityPicked = matchingCities.length === 1 && matchingCities[0].toLowerCase() === searchText
   const showList = isListOpen && matchingCities.length > 0 && !isOnlyCityPicked
   const listId = `${id}-cities`

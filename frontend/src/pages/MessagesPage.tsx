@@ -26,7 +26,6 @@ import type { Draft } from '@/lib/types'
 
 type MessagesTab = 'drafts' | 'outbox'
 
-// Typing pauses this long before we save, like Gmail does.
 const AUTOSAVE_DELAY_MS = 1200
 const SUGGESTED_MAX_WORDS = 150
 
@@ -56,7 +55,6 @@ export default function MessagesPage() {
     if (window.innerWidth < 1024) lenis?.scrollTo(0, { immediate: true })
   }
 
-  // On a laptop the first draft opens by itself, so the editor is never empty when there is something to edit.
   useEffect(() => {
     if (!openId && list.data?.length && window.innerWidth >= 1024) {
       setSearchParams(tab === 'outbox' ? { tab: 'outbox', draft: String(list.data[0].id) } : { draft: String(list.data[0].id) }, {
@@ -81,7 +79,6 @@ export default function MessagesPage() {
       ] ?? remaining[0]
     drafts.setData(remaining)
     sentEmails.setData((current) => [sentDraft, ...(current ?? [])])
-    // The founder is now in the Tracker, and their row and the dashboard counts have changed.
     forgetSavedAnswers('/pipeline', '/people', '/dashboard')
     setNotice(`Sent to ${sentDraft.sent_to}. In real use it would go to ${sentDraft.full_name}.`)
     openEmailById(nextDraft?.id ?? null)
@@ -252,7 +249,7 @@ function DraftEditor({
   const [isWorking, setIsWorking] = useState(false)
   const [actionError, setActionError] = useState('')
   const autosaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  // Edits typed but not yet saved. Opening another draft within the autosave pause would otherwise lose them.
+  // Saved when the editor closes, or opening another draft within the autosave pause would lose them.
   const unsavedEdit = useRef<{ subject: string; body: string } | null>(null)
   const words = wordCount(body)
 
@@ -266,8 +263,7 @@ function DraftEditor({
           .catch(() => {})
       }
     },
-    // Runs once, when the editor closes. draft.id cannot change (the editor is keyed by it), and running
-    // again whenever onSaved changes would save half-typed edits on every parent render.
+    // Runs once, on close: the editor is keyed by draft.id, and rerunning on each onSaved would save half-typed edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
@@ -395,7 +391,6 @@ function DraftEditor({
           >
             <Trash2 className="size-4" />
           </button>
-          {/* With no edits to lose, rewriting needs no question. */}
           <button
             type="button"
             onClick={() => (saveState === 'saved' ? rewriteDraft() : setPendingAction('regenerate'))}

@@ -35,7 +35,6 @@ const defaultIntro = (name: string, role: string | null) =>
 const MAX_TEMPLATE_CHARS = 1500
 const SAVED_NOTE_MS = 2500
 
-// The page is one list of sections; this menu jumps to each, like Linear's and Vercel's settings.
 const SECTIONS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'profile', label: 'Profile', icon: UserRound },
   { id: 'template', label: 'Email template', icon: PenLine },
@@ -43,7 +42,7 @@ const SECTIONS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'account', label: 'Account', icon: LogOut },
 ]
 
-// "a Backend Engineer at Razorpay": the latest job with a title, as the server picks it.
+// Picks the same job as the server does, so the preview matches the real email.
 function latestRole(profile: Profile) {
   const job = [...profile.facts.experiences]
     .filter((experience) => experience.title)
@@ -274,7 +273,6 @@ function TemplateSection({ profile, onSaved }: { profile: Profile; onSaved: (pro
   )
 }
 
-// Looks like an email in an inbox, so the user sees what a founder would read.
 function EmailPreview({ demoAddress, intro, ask, signature }: { demoAddress: string } & TemplateParts) {
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border bg-background xl:self-start">
@@ -306,7 +304,6 @@ function EmailPreview({ demoAddress, intro, ask, signature }: { demoAddress: str
   )
 }
 
-// Slides up only when there is something to save, so the page stays calm the rest of the time.
 function UnsavedChangesBar({
   isShown,
   hasChanges,

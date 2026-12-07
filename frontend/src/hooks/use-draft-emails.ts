@@ -5,8 +5,7 @@ import { forgetSavedAnswers, saveAnswer } from '@/hooks/use-api-data'
 import { fetchFromApi } from '@/lib/api'
 import type { Draft } from '@/lib/types'
 
-// Each email takes a few seconds to write, so we ask for one at a time and show how far along we are.
-// When all are written, the user lands on the first new draft in Messages.
+// One at a time: the free AI's rate limit, and the "3 of 10" progress.
 export const DRAFTS_PATH = '/drafts?status=draft'
 
 export function useDraftEmails() {
@@ -25,7 +24,6 @@ export function useDraftEmails() {
         firstDraftId ??= drafts.find((draft) => draft.person_id === personId)?.id ?? null
         setProgress({ done: index + 1, total: personIds.length })
       }
-      // A drafted founder changes their row on People and the counts on the dashboard.
       forgetSavedAnswers('/people', '/dashboard')
       navigate(firstDraftId ? `/messages?draft=${firstDraftId}` : '/messages')
     } catch (error) {

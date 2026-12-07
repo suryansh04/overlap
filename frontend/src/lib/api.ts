@@ -8,7 +8,6 @@ export async function fetchFromApi<ResponseBody>(path: string, { method = 'GET',
   const { data } = await supabase.auth.getSession()
   const headers: Record<string, string> = {}
   if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`
-  // A file upload sets its own content type; everything else is JSON.
   if (body && !(body instanceof FormData)) headers['Content-Type'] = 'application/json'
 
   const response = await fetch(`${API_URL}${path}`, {

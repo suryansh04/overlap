@@ -4,16 +4,14 @@ import { Loader2 } from 'lucide-react'
 const RELOADED_AT_KEY = 'overlap-reloaded-for-new-version'
 const RELOAD_GUARD_MS = 10_000
 
-// Each page's code is a separate file that changes name with every new version of the site. A tab opened
-// before a new version asks for the old file, which no longer exists, so the page reloads once to get the new
-// version. A second failure soon after is a real error, and CrashScreen shows it.
+// After a deploy, an open tab asks for page code that no longer exists: reload once to get the new version.
+// A second failure soon after is a real error, shown by CrashScreen.
 export function lazyPage<Props>(loadPage: () => Promise<{ default: ComponentType<Props> }>) {
   return lazy(() =>
     loadPage().catch((error: unknown) => {
       if (Date.now() - Number(sessionStorage.getItem(RELOADED_AT_KEY)) < RELOAD_GUARD_MS) throw error
       sessionStorage.setItem(RELOADED_AT_KEY, String(Date.now()))
       window.location.reload()
-      // Keeps the loader on screen until the reload starts.
       return new Promise<never>(() => {})
     }),
   )
@@ -27,7 +25,6 @@ export function PageLoading() {
   )
 }
 
-// Without this, any error while showing a page leaves a blank white screen.
 export class CrashScreen extends Component<{ children: ReactNode }, { hasCrashed: boolean }> {
   state = { hasCrashed: false }
 

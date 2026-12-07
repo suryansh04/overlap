@@ -28,11 +28,9 @@ export const appSecondaryButton =
 export const appTextFieldClass =
   'h-10 w-full rounded-xl border bg-card px-3 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15'
 
-// A bar that floats at the bottom of the page, centred over it and not over the sidebar.
 export const floatingBarClass =
   'fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-[1.375rem] border bg-card p-2 pl-4 shadow-xl lg:left-[calc(var(--sidebar-width)+1rem)]'
 
-// Pages grow with the window (and when the sidebar is folded away) up to a width that still reads well.
 export const appPageClass = 'mx-auto flex w-full max-w-[100rem] flex-col gap-6'
 
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children?: ReactNode }) {
@@ -66,7 +64,7 @@ export function PersonPhoto({
   src: string | null
   size?: keyof typeof PHOTO_SIZES
 }) {
-  // The address that failed, not just "failed": one element shows different people as the user moves through them.
+  // The failed address, not a flag: the same element shows the next person's photo.
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const sizeClass = PHOTO_SIZES[size]
   if (!src || src === failedSrc) {
@@ -122,10 +120,8 @@ export const REASON_STYLES: Record<ReasonKind, { icon: LucideIcon; describe: (la
   role: { icon: UserCheck, describe: (label) => `Fits the roles you want (${label})` },
 }
 
-// Shared schools and employers are the strongest reasons, so they get the accent colour.
 const STRONG_REASONS: ReasonKind[] = ['school', 'employer']
 
-// The short form people know: "IIT Bombay", or "Bengaluru" without the state.
 export const shortReasonLabel = (reason: MatchReason) =>
   reason.kind === 'city' ? reason.label.split(',')[0] : reason.kind === 'school' ? shortSchoolName(reason.label) : reason.label
 
@@ -171,17 +167,15 @@ const EMAIL_BADGES: Record<EmailConfidence, { label: string; shortLabel: string;
   },
 }
 
-// The window's size without its scrollbar. Pop-ups are placed against this, or they can open under the scrollbar.
+// Without the scrollbar, or pop-ups can open under it.
 function visibleWindowSize() {
   return { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight }
 }
 
 const EMAIL_TIP_HALF_WIDTH = 132
-// Room the explanation needs below the badge; with less, it opens above.
 const EMAIL_TIP_HEIGHT = 116
 
-// The explanation opens on hover, focus or a tap, so it also works on phones. It is drawn in document.body,
-// so a table that scrolls sideways cannot cut it off.
+// Drawn in document.body, so a table that scrolls sideways cannot cut it off.
 export function EmailBadge({
   confidence,
   labelLength = 'full',
@@ -395,7 +389,6 @@ const MENU_ROOM_PX = 240
 
 type DropdownOption<Value extends string> = { value: Value; label: string; icon?: LucideIcon; hint?: string }
 
-// Replaces the browser's own select, which cannot be styled.
 export function Dropdown<Value extends string>({
   label,
   trigger,
@@ -412,12 +405,10 @@ export function Dropdown<Value extends string>({
   options: DropdownOption<Value>[]
   isPicked: (value: Value) => boolean
   onPick: (value: Value) => void
-  // 'many' is a checklist that stays open while the user ticks items; 'one' closes on the first pick.
   picks?: 'one' | 'many'
   align?: 'start' | 'end'
 }) {
-  // Where the menu opens, measured from the button. The menu is fixed to the window, so a scrolling
-  // parent (like a Tracker column) cannot cut it off.
+  // Fixed to the window, so a scrolling parent (like a Tracker column) cannot cut the menu off.
   const [menuPosition, setMenuPosition] = useState<{ top?: number; bottom?: number; left?: number; right?: number } | null>(null)
   const isOpen = menuPosition !== null
   const menuRef = useRef<HTMLDivElement>(null)
@@ -442,7 +433,6 @@ export function Dropdown<Value extends string>({
   function toggleMenu(event: MouseEvent<HTMLButtonElement>) {
     if (isOpen) return setMenuPosition(null)
     const buttonBox = event.currentTarget.getBoundingClientRect()
-    // Near the bottom of the window the menu opens upwards instead, so it stays on screen.
     const visible = visibleWindowSize()
     const opensUp = buttonBox.bottom + MENU_ROOM_PX > visible.height
     setMenuPosition({

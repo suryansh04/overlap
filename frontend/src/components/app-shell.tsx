@@ -23,7 +23,6 @@ import { useAuthSession, useSignOut } from '@/lib/auth-session'
 
 type AppPage = { path: string; label: string; icon: LucideIcon; menuGroup: string }
 
-// The app's pages, in menu order. The menu, the top bar and the routes all read this list.
 export const APP_PAGES: AppPage[] = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, menuGroup: 'Overview' },
   { path: '/people', label: 'People', icon: Users, menuGroup: 'Outreach' },
@@ -43,13 +42,12 @@ type SidebarMode = 'expanded' | 'collapsed'
 const isSidebarMode = (savedValue: string): savedValue is SidebarMode => savedValue === 'expanded' || savedValue === 'collapsed'
 
 export function AppShell() {
-  // Laptops only: the sidebar can shrink to icons to give the page more room. We remember the choice.
   const [sidebarMode, setSidebarMode] = useStoredState('overlap-sidebar', isSidebarMode, () => 'expanded')
   const isSidebarCollapsed = sidebarMode === 'collapsed'
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   return (
-    // The sidebar's width lives in one variable, so bars fixed to the window can centre over the page next to it.
+    // Bars fixed to the window read the sidebar's width from here to centre over the page.
     <div
       style={{ '--sidebar-width': isSidebarCollapsed ? '4.25rem' : '18.125rem' } as CSSProperties}
       className="min-h-svh bg-background text-foreground lg:flex"
@@ -97,7 +95,6 @@ export function AppShell() {
       <div className="min-w-0 flex-1">
         <TopBar onOpenMenu={() => setIsMobileMenuOpen(true)} />
         <main className="px-4 py-6 md:px-8 md:py-10">
-          {/* Pages load on demand; this keeps the menu on screen while the next one arrives. */}
           <Suspense fallback={<PageLoading />}>
             <Outlet />
           </Suspense>
@@ -181,7 +178,6 @@ function SidebarContent({
   )
 }
 
-// The one thing every user must know stays in view on every page.
 function DemoSafetyCard() {
   return (
     <div className="flex flex-col gap-4 rounded-2xl border bg-[linear-gradient(347deg,var(--background)_47%,#4d8dff_306%)] p-4">
@@ -226,7 +222,6 @@ function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
 function SignedInUser() {
   const { session } = useAuthSession()
   const user = session?.user
-  // Google gives a name and a photo; email sign-ups give the name typed on the sign-up form.
   const userName: string = user?.user_metadata.full_name ?? user?.email ?? ''
   const userPhotoUrl: string | undefined = user?.user_metadata.avatar_url
 

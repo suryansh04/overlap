@@ -4,8 +4,7 @@ import { Navigate, Outlet } from 'react-router'
 import { useProfile } from '@/hooks/use-profile'
 import { useAuthSession } from '@/lib/auth-session'
 
-// Remembers who finished setup on this device, so returning users see their page at once
-// while a new user waits for the profile check instead of seeing the dashboard flash first.
+// Returning users see their page at once; a new user waits for the profile check instead of a dashboard flash.
 const ONBOARDED_USER_KEY = 'overlap-onboarded-user'
 
 export function RequireOnboarding() {

@@ -49,7 +49,6 @@ export default function DashboardPage() {
   // Read once, so every part of the page agrees on what "today" and "late" mean.
   const [now] = useState(() => Date.now())
   const { profile } = useProfile()
-  // The name from setup wins over the sign-up name, so the greeting matches the emails.
   const firstName = String(profile?.full_name ?? session?.user.user_metadata.full_name ?? '').split(' ')[0]
 
   const stages = numbers.data?.stages ?? {}
@@ -205,7 +204,6 @@ function ReadyToSend({ drafts }: { drafts: Draft[] | null }) {
 function UpcomingSteps({ threads, now }: { threads: PipelineThread[] | null; now: number }) {
   const upcoming = (threads ?? [])
     .flatMap((thread) => [
-      // A meeting that already happened is not coming up; a late next step still is, shown as overdue.
       ...(thread.meeting_at && new Date(thread.meeting_at).getTime() >= now
         ? [{ thread, when: thread.meeting_at, text: 'Meeting', isMeeting: true }]
         : []),
@@ -345,14 +343,12 @@ const levelFor = (count: number) => (count === 0 ? 0 : count === 1 ? 1 : count <
 const dayKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
-// Like a GitHub contribution chart: one square per day, darker for busier days (drafts, sends, stage moves).
 function ActivityHeatmap({ activity, now }: { activity: { day: string; count: number }[] | null; now: number }) {
   const isWide = useMediaQuery('(min-width: 1024px)')
   const isMedium = useMediaQuery('(min-width: 640px)')
   const weekCount = isWide ? 26 : isMedium ? 20 : 12
   const countByDay = new Map((activity ?? []).map((row) => [row.day, row.count]))
 
-  // Columns are weeks ending this week; rows run Sunday to Saturday.
   const today = new Date(now)
   const firstDay = new Date(today.getTime() - (today.getDay() + (weekCount - 1) * 7) * DAY_MS)
   const weeks = Array.from({ length: weekCount }, (_, weekIndex) =>

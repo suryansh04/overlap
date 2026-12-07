@@ -9,7 +9,6 @@ import { RequireOnboarding } from '@/components/require-onboarding'
 import { RequireSignIn } from '@/components/require-sign-in'
 import { AuthSessionProvider } from '@/lib/auth-session'
 
-// Each page is downloaded only when it is opened, so the homepage loads without the app's code.
 const AuthPage = lazyPage(() => import('@/pages/AuthPage'))
 const LandingPage = lazyPage(() => import('@/pages/LandingPage'))
 const OnboardingPage = lazyPage(() => import('@/pages/OnboardingPage'))
@@ -50,7 +49,6 @@ export default function App() {
                     </Route>
                   </Route>
                 </Route>
-                {/* The Tracker used to be called Pipeline; old links still work. */}
                 <Route path="/pipeline" element={<Navigate to="/tracker" replace />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
@@ -62,7 +60,6 @@ export default function App() {
   )
 }
 
-// Opening another page (say, Sign up from the footer) should start at its top, not where the last page was scrolled.
 function ScrollToTopOnPageChange() {
   const { pathname } = useLocation()
   const lenis = useLenis()

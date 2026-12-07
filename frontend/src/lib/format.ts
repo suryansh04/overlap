@@ -4,7 +4,6 @@ const MINUTE_MS = 60_000
 const HOUR_MS = 60 * MINUTE_MS
 const DAY_MS = 24 * HOUR_MS
 
-// "just now", "5m ago", "3h ago", "2d ago", then a date like "7 Dec".
 export function timeAgo(isoDate: string) {
   const elapsedMs = Date.now() - new Date(isoDate).getTime()
   if (elapsedMs < MINUTE_MS) return 'just now'
@@ -24,13 +23,11 @@ export function dateAndTime(isoDate: string) {
 
 export const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length
 
-// "YC Winter 2020" or "Series A · $13.3 million": what backs the startup, shown where a YC batch used to be.
 export function startupBacking(startup: StartupBacking) {
   if (startup.origin === 'funded') return [startup.funding_round ?? 'Funded', startup.funding_amount].filter(Boolean).join(' · ')
   return startup.batch ? `YC ${startup.batch}` : null
 }
 
-// The data says "Indian Institute of Technology Delhi"; people say and search for "IIT Delhi".
 export const SHORT_SCHOOL_NAMES: [string, string][] = [
   ['Indian Institute of Information Technology', 'IIIT'],
   ['Indian Institute of Technology', 'IIT'],

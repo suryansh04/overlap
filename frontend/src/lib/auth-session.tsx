@@ -16,7 +16,6 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   })
 
   useEffect(() => {
-    // Supabase reports the saved session first, then every change after it.
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       // The next person on this computer must not see the last person's saved pages.
       if (event === 'SIGNED_OUT') clearSavedAnswers()

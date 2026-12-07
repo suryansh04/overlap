@@ -89,7 +89,6 @@ function searchableText(person: RankedPerson) {
   const text = [person.full_name, person.startup_name, person.university, ...person.reasons.map((reason) => reason.label)]
     .join(' ')
     .toLowerCase()
-  // People search for "IIT", but the data says "Indian Institute of Technology".
   return SHORT_SCHOOL_NAMES.reduce(
     (withShortNames, [fullName, shortName]) =>
       withShortNames.replaceAll(fullName.toLowerCase(), `${fullName} ${shortName}`.toLowerCase()),
@@ -114,7 +113,6 @@ export default function PeoplePage() {
 
   const [searchText, setSearchText] = useState('')
   const searchBoxRef = useRef<HTMLInputElement>(null)
-  // "/" jumps to search, as on GitHub and Linear, unless the user is already typing somewhere.
   useEffect(() => {
     function focusSearchOnSlash(event: KeyboardEvent) {
       const isTyping = (event.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')
@@ -140,7 +138,6 @@ export default function PeoplePage() {
   }, [people, deferredSearchText, activeFilters])
 
   const lenis = useLenis()
-  // On a phone the profile replaces the list, so it should open at the top.
   function openDossier(personId: number) {
     setSearchParams({ view: 'dossier', person: String(personId) })
     if (window.innerWidth < 1024) lenis?.scrollTo(0, { immediate: true })
@@ -174,7 +171,6 @@ export default function PeoplePage() {
         />
       </PageHeader>
 
-      {/* On small screens the open profile is the whole page, so the banner and filters step aside. */}
       <div className={`flex flex-col gap-6 ${view === 'dossier' ? 'max-lg:hidden' : ''}`}>
         {progress ? (
           <DraftingProgress done={progress.done} total={progress.total} />
@@ -262,7 +258,6 @@ export default function PeoplePage() {
       {view === 'table' && people && visiblePeople.length > 0 && (
         <PeopleTable people={visiblePeople} selectedIds={selectedIds} onToggleSelected={toggleSelected} onOpen={openDossier} />
       )}
-      {/* The open person loads at the same time as the list, not after it. */}
       {view === 'dossier' && (openPersonId ?? visiblePeople[0]?.id) && (
         <DossierView
           people={people ? visiblePeople : null}
@@ -662,7 +657,6 @@ function DossierPanel({
                   <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-card text-primary">
                     <Icon className="size-4" />
                   </span>
-                  {/* Padding puts the first line of text level with the middle of the 32px icon box. */}
                   <div className="min-w-0 pt-1.5 text-sm">
                     <p className="font-medium">{describe(reason.label)}</p>
                     {evidence && (

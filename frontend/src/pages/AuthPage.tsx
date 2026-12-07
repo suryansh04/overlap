@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase'
 
 const AUTH_IMAGE = '/images/auth-paper-plane.webp'
 const MIN_PASSWORD_LENGTH = 8
-// A new account is sent on to setup from there, so signed-in visitors always land in the same place.
+// A new account is sent on to setup from there.
 const FIRST_APP_PAGE = '/dashboard'
 
 const AUTH_PAGE_TEXT = {
@@ -114,7 +114,6 @@ function AuthForm({ mode }: { mode: AuthMode }) {
       return
     }
     // If Supabase is set to confirm emails, sign up gives no session until the link is clicked.
-    // With a session, the page itself moves the user into the app.
     if (!data.session) {
       setEmailAwaitingConfirmation(email)
     }
