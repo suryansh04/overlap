@@ -24,15 +24,15 @@ import { useStoredState } from '@/hooks/use-stored-state'
 import { useAuthSession } from '@/lib/auth-session'
 import { supabase } from '@/lib/supabase'
 
-type AppPage = { path: string; label: string; icon: LucideIcon; intro: string; menuGroup: string }
+type AppPage = { path: string; label: string; icon: LucideIcon; menuGroup: string }
 
 // The app's pages, in menu order. The menu, the top bar and the routes all read this list.
 export const APP_PAGES: AppPage[] = [
-  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, menuGroup: 'Overview', intro: 'Drafts ready to send, emails sent and your activity.' },
-  { path: '/people', label: 'People', icon: Users, menuGroup: 'Outreach', intro: 'Founders ranked by what you have in common.' },
-  { path: '/messages', label: 'Messages', icon: Mail, menuGroup: 'Outreach', intro: 'Your drafts and sent emails, with the facts behind every line.' },
-  { path: '/pipeline', label: 'Pipeline', icon: KanbanSquare, menuGroup: 'Outreach', intro: 'Everyone you wrote to, from contacted to meeting set.' },
-  { path: '/settings', label: 'Settings', icon: Settings, menuGroup: 'Account', intro: 'Your email template and how your emails are sent.' },
+  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, menuGroup: 'Overview' },
+  { path: '/people', label: 'People', icon: Users, menuGroup: 'Outreach' },
+  { path: '/messages', label: 'Messages', icon: Mail, menuGroup: 'Outreach' },
+  { path: '/pipeline', label: 'Pipeline', icon: KanbanSquare, menuGroup: 'Outreach' },
+  { path: '/settings', label: 'Settings', icon: Settings, menuGroup: 'Account' },
 ]
 const MENU_GROUPS = [...new Set(APP_PAGES.map((page) => page.menuGroup))]
 
@@ -44,8 +44,7 @@ const currentPageRowClass =
 
 // The theme is set here and not on the whole site, because the homepage and sign-in pages are always light.
 type SidebarMode = 'expanded' | 'collapsed'
-const isSidebarMode = (savedValue: string): savedValue is SidebarMode =>
-  savedValue === 'expanded' || savedValue === 'collapsed'
+const isSidebarMode = (savedValue: string): savedValue is SidebarMode => savedValue === 'expanded' || savedValue === 'collapsed'
 
 export function AppShell() {
   const { theme, toggleTheme } = useAppTheme()

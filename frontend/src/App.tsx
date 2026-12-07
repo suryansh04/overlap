@@ -9,7 +9,6 @@ import { RequireSignIn } from '@/components/require-sign-in'
 import { AuthSessionProvider } from '@/lib/auth-session'
 
 // Each page is downloaded only when it is opened, so the homepage loads without the app's code.
-const AppPagePlaceholder = lazy(() => import('@/pages/AppPagePlaceholder'))
 const AuthPage = lazy(() => import('@/pages/AuthPage'))
 const LandingPage = lazy(() => import('@/pages/LandingPage'))
 const OnboardingPage = lazy(() => import('@/pages/OnboardingPage'))
@@ -17,9 +16,15 @@ const PeoplePage = lazy(() => import('@/pages/PeoplePage'))
 const MessagesPage = lazy(() => import('@/pages/MessagesPage'))
 const PipelinePage = lazy(() => import('@/pages/PipelinePage'))
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'))
+const SettingsPage = lazy(() => import('@/pages/SettingsPage'))
 
-// App pages that are built; the rest show a placeholder until their step.
-const BUILT_APP_PAGES: Record<string, ComponentType> = { '/dashboard': DashboardPage, '/people': PeoplePage, '/messages': MessagesPage, '/pipeline': PipelinePage }
+const APP_PAGE_COMPONENTS: Record<string, ComponentType> = {
+  '/dashboard': DashboardPage,
+  '/people': PeoplePage,
+  '/messages': MessagesPage,
+  '/pipeline': PipelinePage,
+  '/settings': SettingsPage,
+}
 
 export default function App() {
   return (
@@ -37,8 +42,8 @@ export default function App() {
                 <Route element={<RequireOnboarding />}>
                   <Route element={<AppShell />}>
                     {APP_PAGES.map((page) => {
-                      const BuiltPage = BUILT_APP_PAGES[page.path]
-                      return <Route key={page.path} path={page.path} element={BuiltPage ? <BuiltPage /> : <AppPagePlaceholder page={page} />} />
+                      const PageComponent = APP_PAGE_COMPONENTS[page.path]
+                      return <Route key={page.path} path={page.path} element={<PageComponent />} />
                     })}
                   </Route>
                 </Route>
