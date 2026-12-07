@@ -19,7 +19,7 @@ def send_demo_email(user_email: str, founder_name: str, founder_email: str | Non
 
     real_recipient = founder_email or "no email found yet"
     message = EmailMessage()
-    message["From"] = f"Proofr Outreach (demo) <{settings.smtp_user}>"
+    message["From"] = f"Overlap (demo) <{settings.smtp_user}>"
     message["To"] = user_email
     message["Reply-To"] = user_email
     message["Subject"] = f"[Demo → {real_recipient}] {subject}"

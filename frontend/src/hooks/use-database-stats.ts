@@ -1,0 +1,54 @@
+import { useEffect, useState } from 'react'
+
+import { fetchFromApi } from '@/lib/api'
+
+export type DatabaseStats = {
+  startups: number
+  founders: number
+  founders_with_facts: number
+  verified_emails: number
+  best_guess_emails: number
+  featured_startups: { name: string; logo_url: string }[]
+}
+
+// The free server sleeps when nobody uses it, and the first request can take ~30 seconds.
+// We only call it "waking" if the answer is slower than this, so a fast answer shows no message.
+const SLOW_ANSWER_MS = 1200
+// If the server does not answer (asleep or restarting), ask again after a short wait, a few times.
+const RETRY_WAIT_MS = 3000
+const MAX_ATTEMPTS = 10
+
+export function useDatabaseStats() {
+  const [stats, setStats] = useState<DatabaseStats | null>(null)
+  const [isServerWaking, setIsServerWaking] = useState(false)
+
+  useEffect(() => {
+    let isStillOnPage = true
+    let retryTimer: ReturnType<typeof setTimeout>
+    const slowAnswerTimer = setTimeout(() => setIsServerWaking(true), SLOW_ANSWER_MS)
+
+    function askForStats(attempt: number) {
+      fetchFromApi<DatabaseStats>('/stats')
+        .then((freshStats) => {
+          if (!isStillOnPage) return
+          setStats(freshStats)
+          clearTimeout(slowAnswerTimer)
+          setIsServerWaking(false)
+        })
+        .catch(() => {
+          if (!isStillOnPage) return
+          if (attempt < MAX_ATTEMPTS) retryTimer = setTimeout(() => askForStats(attempt + 1), RETRY_WAIT_MS)
+          else setIsServerWaking(false)
+        })
+    }
+    askForStats(1)
+
+    return () => {
+      isStillOnPage = false
+      clearTimeout(slowAnswerTimer)
+      clearTimeout(retryTimer)
+    }
+  }, [])
+
+  return { stats, isServerWaking }
+}
