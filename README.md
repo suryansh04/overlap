@@ -13,7 +13,7 @@
 ![Supabase](https://img.shields.io/badge/Supabase-1c1c1c?style=flat-square&logo=supabase&logoColor=3ecf8e)
 ![Groq](https://img.shields.io/badge/Groq-open--weight_models-f55036?style=flat-square)
 
-**[Try it live](https://overlap-outreach.vercel.app/)** · **[How it works](#how-it-works)** · **[Run locally](#run-locally)** · **[Decisions](DECISION.md)**
+**[Try it live](https://overlap-outreach.vercel.app/)** · **[Watch the demo](https://www.loom.com/share/737bea45a2e0453188616744e6a25611)** · **[How it works](#how-it-works)** · **[Run locally](#run-locally)** · **[Decisions](DECISION.md)**
 
 </div>
 
