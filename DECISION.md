@@ -36,13 +36,13 @@ The main decisions behind Overlap. Each one gives the question, the options that
 **Options**
 1. Rules only.
 2. A hand-picked list only.
-3. Rules make a shortlist, then each startup is kept or dropped by hand, with a written reason.
+3. Rules make a shortlist, then each startup on it is read and kept or dropped by hand.
 
 **Choice:** Option 3.
 
-**Why:** Rules are clear and repeatable: active, 5 to 500 people, a 2020 batch or later, and a tech focus (AI, developer tools or B2B software). The review by hand removes startups that are not really tech-heavy. The rules and review gave 69 YC startups, 25 of them hiring.
+**Why:** Rules are clear and repeatable: active, 5 to 500 people, a 2020 batch or later, and a tech focus (AI, developer tools or B2B software). The rules record why each startup passed or failed. 69 YC startups passed, 25 of them hiring, and the review by hand kept all 69.
 
-**Cost:** The final list depends on one person's judgment. Each reason is recorded, so it can be checked.
+**Cost:** The rules decide almost everything, so a startup they miss is lost. The rule result for each startup is in `data/shortlist.csv`, so it can be checked.
 
 ## D-03: Where does founder data come from?
 
