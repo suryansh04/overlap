@@ -57,6 +57,7 @@ For each founder, stop at the first good answer:
 - **Firecrawl** (free plan): web search about founders and company About pages.
 - **MyEmailVerifier** (free plan, 100 checks a day).
 - **Hacker News Algolia API** and **yc-oss** (free, no key).
+- **Brevo** (free plan, 300 emails a day): sends the demo emails. Render's free servers block email over SMTP, so the API is used over HTTPS.
 - **Claude Code** helped me build the app; every design choice and trade-off is recorded in DECISION.md in the repo.
 
 ## Tech stack and architecture
@@ -90,7 +91,7 @@ Free-tier limits set the speed instead of the price: 100 verifier checks a day m
 - **Thin profiles.** About 1 in 8 founders has no bio, and a few have no facts at all; they still rank on interests, city and hiring.
 - **Best-guess emails.** 75 founders are at catch-all domains, where no check can prove an address. The app labels them clearly instead of pretending.
 - **Points, not meaning.** Ranking counts shared facts; it does not see that "payments" and "fintech" are related.
-- **Demo sending.** Emails come from a shared demo Gmail and go only to the user. Sending from the user's own Gmail was designed (Google sign-in with send permission) but cut for time (DECISION D-14).
+- **Demo sending.** Emails come from a shared demo address (through Brevo) and go only to the user. Sending from the user's own Gmail was designed (Google sign-in with send permission) but cut for time (DECISION D-14).
 - **Free-tier speed.** The free AI and verifier limits slow down large runs; the API stays responsive by skipping busy models and falling back to code.
 - **No meetings calendar.** A meeting date and time on the Tracker card instead.
 

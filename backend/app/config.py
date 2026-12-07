@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     email_verifier_api_key: str = ""
 
     # Demo sender: a Gmail account with an app password. Demo emails only ever go to the signed-in user.
-    smtp_user: str = ""
-    smtp_app_password: str = ""
+    brevo_api_key: str = ""
+    demo_sender_email: str = ""
 
 
 settings = Settings()

@@ -258,3 +258,20 @@ Copy this block for a new decision. Put the newest decision at the bottom. Do no
 **Why:** The deadline is today, and the People, Messages, Pipeline, Dashboard and Settings screens matter more to the brief. The demo sender already proves the full flow: the email reaches the user's own inbox, and its subject names who it would go to. Asking for Gmail permission without using it would only add Google's "unverified app" warning.
 
 **Cost of this choice:** Emails come from the shared demo Gmail account, not from the user's own address. The Gmail path stays a clear next step: the token storage and the send call are small additions on the server.
+
+## D-15: How does the live server send demo emails?
+
+- **Date:** 2026-12-07
+- **Status:** Accepted
+- **Doc section:** Tools and AI used
+
+**Options**
+1. Keep Gmail over SMTP and pay for Render's Starter plan ($7 a month), because the free plan blocks SMTP ports.
+2. Send through Brevo's email API over HTTPS (free, 300 emails a day), from the same demo address.
+3. Leave sending working only on a local machine.
+
+**Choice:** Option 2.
+
+**Why:** It is free, it works on the free server, and reviewers can try Send on the live site. The safety rule does not change: the server still picks the signed-in user as the only recipient.
+
+**Cost of this choice:** One more account and key (Brevo), and the demo address must be confirmed in Brevo before it can send.

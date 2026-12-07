@@ -18,9 +18,9 @@ services:
         sync: false
       - key: OPENROUTER_API_KEY
         sync: false
-      - key: SMTP_USER
+      - key: BREVO_API_KEY
         sync: false
-      - key: SMTP_APP_PASSWORD
+      - key: DEMO_SENDER_EMAIL
         sync: false
       - key: FRONTEND_URL
         sync: false

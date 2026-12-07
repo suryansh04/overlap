@@ -53,7 +53,7 @@ npm run dev                   # http://localhost:5173
 
 ## Environment variables
 
-Backend (`backend/.env`): `DATABASE_URL` (Supabase session pooler), `SUPABASE_URL`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `SMTP_USER` and `SMTP_APP_PASSWORD` (the demo sender's Gmail app password), `FRONTEND_URL`. The data commands also need `FIRECRAWL_API_KEY` and `EMAIL_VERIFIER_API_KEY`.
+Backend (`backend/.env`): `DATABASE_URL` (Supabase session pooler), `SUPABASE_URL`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `BREVO_API_KEY` and `DEMO_SENDER_EMAIL` (the demo sender: Brevo's free email API, since Render's free plan blocks SMTP), `FRONTEND_URL`. The data commands also need `FIRECRAWL_API_KEY` and `EMAIL_VERIFIER_API_KEY`.
 
 Frontend (`frontend/.env`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_URL`.
 
