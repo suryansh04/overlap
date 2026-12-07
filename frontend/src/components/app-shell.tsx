@@ -16,13 +16,18 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router'
 
 import { Wordmark } from '@/components/brand'
 import { useAppTheme, type AppTheme } from '@/hooks/use-app-theme'
 import { useStoredState } from '@/hooks/use-stored-state'
 import { useAuthSession } from '@/lib/auth-session'
 import { supabase } from '@/lib/supabase'
+
+type AppShellContext = { theme: AppTheme; setTheme: (theme: AppTheme) => void }
+
+// Pages inside the shell (like Settings) change the theme through the shell, so the menu and page stay in step.
+export const useShellTheme = () => useOutletContext<AppShellContext>()
 
 type AppPage = { path: string; label: string; icon: LucideIcon; menuGroup: string }
 
@@ -31,7 +36,7 @@ export const APP_PAGES: AppPage[] = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, menuGroup: 'Overview' },
   { path: '/people', label: 'People', icon: Users, menuGroup: 'Outreach' },
   { path: '/messages', label: 'Messages', icon: Mail, menuGroup: 'Outreach' },
-  { path: '/pipeline', label: 'Pipeline', icon: KanbanSquare, menuGroup: 'Outreach' },
+  { path: '/tracker', label: 'Tracker', icon: KanbanSquare, menuGroup: 'Outreach' },
   { path: '/settings', label: 'Settings', icon: Settings, menuGroup: 'Account' },
 ]
 const MENU_GROUPS = [...new Set(APP_PAGES.map((page) => page.menuGroup))]
@@ -47,7 +52,7 @@ type SidebarMode = 'expanded' | 'collapsed'
 const isSidebarMode = (savedValue: string): savedValue is SidebarMode => savedValue === 'expanded' || savedValue === 'collapsed'
 
 export function AppShell() {
-  const { theme, toggleTheme } = useAppTheme()
+  const { theme, setTheme, toggleTheme } = useAppTheme()
   // Laptops only: the sidebar can shrink to icons to give the page more room. We remember the choice.
   const [sidebarMode, setSidebarMode] = useStoredState('overlap-sidebar', isSidebarMode, () => 'expanded')
   const isSidebarCollapsed = sidebarMode === 'collapsed'
@@ -106,7 +111,7 @@ export function AppShell() {
         <main className="px-4 py-6 md:px-8 md:py-10">
           {/* Pages load on demand; this keeps the menu on screen while the next one arrives. */}
           <Suspense>
-            <Outlet />
+            <Outlet context={{ theme, setTheme } satisfies AppShellContext} />
           </Suspense>
         </main>
       </div>

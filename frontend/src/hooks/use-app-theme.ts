@@ -10,5 +10,5 @@ export function useAppTheme() {
     matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
   )
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
-  return { theme, toggleTheme }
+  return { theme, setTheme, toggleTheme }
 }
