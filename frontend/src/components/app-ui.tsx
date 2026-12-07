@@ -218,7 +218,6 @@ export function EmailBadge({
         onFocus={showTip}
         onBlur={hideTip}
         onKeyDown={(event) => event.key === 'Escape' && hideTip()}
-        // A tap shows the explanation instead of opening the founder's row.
         onClick={(event) => {
           event.stopPropagation()
           showTip()

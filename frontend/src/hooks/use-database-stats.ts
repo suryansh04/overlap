@@ -14,7 +14,6 @@ export type DatabaseStats = {
 const SLOW_ANSWER_MS = 1200
 const RETRY_WAIT_MS = 3000
 const MAX_ATTEMPTS = 10
-// Versioned, so a copy saved in an older shape is never read as the new one.
 const SAVED_STATS_KEY = 'overlap-database-stats-v1'
 
 function readSavedStats(): DatabaseStats | null {
@@ -29,9 +28,7 @@ function readSavedStats(): DatabaseStats | null {
 function saveStats(stats: DatabaseStats) {
   try {
     localStorage.setItem(SAVED_STATS_KEY, JSON.stringify(stats))
-  } catch {
-    // Ignored on purpose, as above.
-  }
+  } catch {}
 }
 
 export function useDatabaseStats() {

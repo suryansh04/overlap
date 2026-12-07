@@ -26,7 +26,7 @@ import {
 } from '@/components/app-ui'
 import { useProfile, type Profile } from '@/hooks/use-profile'
 import { fetchFromApi } from '@/lib/api'
-import { useAuthSession, useSignOut } from '@/lib/auth-session'
+import { signOut, useAuthSession } from '@/lib/auth-session'
 
 // What the server writes when a part is left empty (see email_parts in the backend).
 const DEFAULT_ASK = 'Would you be open to a 15-minute chat in the next week or two?'
@@ -389,18 +389,17 @@ function SendingSection() {
 }
 
 function AccountSection() {
-  const signOutAndLeave = useSignOut()
   const [isSigningOut, setIsSigningOut] = useState(false)
 
-  function signOut() {
+  function startSigningOut() {
     setIsSigningOut(true)
-    signOutAndLeave()
+    signOut()
   }
 
   return (
     <SettingsSection id="account" title="Account" description="Sign out of Overlap on this device.">
       <SettingsRow label="Sign out" hint="Your profile, drafts and tracker stay saved for next time.">
-        <button type="button" onClick={signOut} disabled={isSigningOut} className={appSecondaryButton}>
+        <button type="button" onClick={startSigningOut} disabled={isSigningOut} className={appSecondaryButton}>
           {isSigningOut ? <Loader2 className="animate-spin" /> : <LogOut />}
           Sign out
         </button>

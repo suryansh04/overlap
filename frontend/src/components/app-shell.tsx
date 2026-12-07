@@ -19,7 +19,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { Wordmark } from '@/components/brand'
 import { PageLoading } from '@/components/page-loading'
 import { useStoredState } from '@/hooks/use-stored-state'
-import { useAuthSession, useSignOut } from '@/lib/auth-session'
+import { signOut, useAuthSession } from '@/lib/auth-session'
 
 type AppPage = { path: string; label: string; icon: LucideIcon; menuGroup: string }
 
@@ -47,7 +47,6 @@ export function AppShell() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   return (
-    // Bars fixed to the window read the sidebar's width from here to centre over the page.
     <div
       style={{ '--sidebar-width': isSidebarCollapsed ? '4.25rem' : '18.125rem' } as CSSProperties}
       className="min-h-svh bg-background text-foreground lg:flex"
@@ -114,7 +113,6 @@ function SidebarContent({
   onClose?: () => void
 }) {
   const rowClass = `${sidebarRowClass} ${sidebarRowSizeClass(isCollapsed)}`
-  const signOut = useSignOut()
 
   return (
     <div className="flex w-full min-w-0 flex-col text-sidebar-foreground">

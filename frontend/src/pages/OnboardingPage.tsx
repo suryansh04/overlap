@@ -8,7 +8,7 @@ import { inkPillButton, textFieldClass, Wordmark } from '@/components/brand'
 import { forgetSavedAnswers } from '@/hooks/use-api-data'
 import { useProfile, type FactKind, type Profile, type ProfileFact } from '@/hooks/use-profile'
 import { fetchFromApi } from '@/lib/api'
-import { useAuthSession, useSignOut } from '@/lib/auth-session'
+import { signOut, useAuthSession } from '@/lib/auth-session'
 
 const ONBOARDING_STEPS = ['Your resume', 'What we read', 'A few questions'] as const
 const PAGE_AFTER_ONBOARDING = '/people'
@@ -70,7 +70,6 @@ export default function OnboardingPage() {
   const { profile, setProfile, loadError } = useProfile()
   const [stepIndex, setStepIndex] = useState(0)
   const lenis = useLenis()
-  const signOut = useSignOut()
 
   function goToStep(newStepIndex: number) {
     setStepIndex(newStepIndex)
@@ -331,7 +330,6 @@ function FactsStep({
   const hasNoFacts = FACT_GROUPS.every((group) => profile.facts[group.listKey].length === 0)
 
   function sendChange(listKey: FactListKey, changeList: (facts: ShownFact[]) => ShownFact[], request: () => Promise<Profile>) {
-    // Starts from the newest list, so two quick clicks both count.
     onProfileChange((current) => current && { ...current, facts: { ...current.facts, [listKey]: changeList(current.facts[listKey]) } })
     setChangeError('')
     changesWaiting.current += 1

@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase'
 
 const AUTH_IMAGE = '/images/auth-paper-plane.webp'
 const MIN_PASSWORD_LENGTH = 8
-// A new account is sent on to setup from there.
+// RequireOnboarding sends a new account on to setup.
 const FIRST_APP_PAGE = '/dashboard'
 
 const AUTH_PAGE_TEXT = {

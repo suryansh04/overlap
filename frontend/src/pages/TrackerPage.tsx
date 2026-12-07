@@ -375,7 +375,7 @@ function ThreadDrawer({
     reloadEvents()
   }
 
-  // Escape closes the drawer wherever the focus is. An effect event keeps one listener while onClose changes.
+  // Escape closes the drawer wherever the focus is.
   const closeOnEscape = useEffectEvent((event: globalThis.KeyboardEvent) => event.key === 'Escape' && onClose())
   useEffect(() => {
     window.addEventListener('keydown', closeOnEscape)

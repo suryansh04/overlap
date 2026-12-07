@@ -35,8 +35,7 @@ export function useAuthSession() {
   return use(AuthSessionContext)
 }
 
-// RequireSignIn then takes the user to the homepage.
-export function useSignOut() {
-  // This device only, as the screens say; other devices stay signed in.
-  return () => supabase.auth.signOut({ scope: 'local' })
+// This device only, as the screens say. RequireSignIn then takes the user to the homepage.
+export function signOut() {
+  return supabase.auth.signOut({ scope: 'local' })
 }
