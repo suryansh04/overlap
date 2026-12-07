@@ -11,15 +11,19 @@ THIN_BIO_LENGTH = 80
 PAGES_TO_TRY = ["/about", ""]
 
 
-def call_firecrawl(endpoint_url: str, request_body: dict) -> httpx.Response:
-    return httpx.post(
-        endpoint_url, headers={"Authorization": f"Bearer {settings.firecrawl_api_key}"}, json=request_body, timeout=120
-    )
+# A slow or unreachable page gives None, so one bad site skips that page instead of stopping the whole run.
+def call_firecrawl(endpoint_url: str, request_body: dict) -> httpx.Response | None:
+    try:
+        return httpx.post(
+            endpoint_url, headers={"Authorization": f"Bearer {settings.firecrawl_api_key}"}, json=request_body, timeout=120
+        )
+    except httpx.HTTPError:
+        return None
 
 
 def scrape_with_firecrawl(url: str) -> str | None:
     response = call_firecrawl(FIRECRAWL_SCRAPE_URL, {"url": url, "formats": ["markdown"], "onlyMainContent": True})
-    if response.status_code != 200:
+    if response is None or response.status_code != 200:
         return None
     page = response.json().get("data") or {}
     if (page.get("metadata") or {}).get("statusCode", 200) >= 400:
@@ -34,13 +38,19 @@ def founder_names_with_thin_bios(db, startup_id: int) -> list[str]:
     ).scalars())
 
 
-def enrich_founders():
+def enrich_founders(origin: str | None = None):
     with engine.connect() as db:
         startups = [
             {**startup, "thin_founders": founder_names_with_thin_bios(db, startup["id"])}
-            for startup in kept_startups(db)
+            for startup in kept_startups(db, origin)
         ]
-    startups_to_enrich = [startup for startup in startups if startup["thin_founders"] and startup["website"]]
+        # A rerun after a stop does not pay again for pages it already saved.
+        saved_sites = set(db.execute(text("select url from sources where kind = 'firecrawl'")).scalars())
+    startups_to_enrich = [
+        startup for startup in startups
+        if startup["thin_founders"] and startup["website"]
+        and not any(url.startswith(startup["website"].rstrip("/")) for url in saved_sites)
+    ]
 
     pages_saved = 0
     for index, startup in enumerate(startups_to_enrich, start=1):

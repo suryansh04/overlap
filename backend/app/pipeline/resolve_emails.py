@@ -71,12 +71,15 @@ def domain_receives_email(domain: str) -> bool:
 def check_address(address: str) -> str:
     # The key sits in the URL, so we never print the URL or the raw httpx error.
     url = VERIFY_URL.format(address=address, api_key=settings.email_verifier_api_key)
-    for _ in range(RATE_LIMIT_RETRIES):
+    for attempt in range(1, RATE_LIMIT_RETRIES + 1):
         time.sleep(SECONDS_BETWEEN_CHECKS)
         try:
             response = httpx.get(url, timeout=30)
         except httpx.HTTPError as error:
-            raise VerifierStopped(f"network error ({type(error).__name__})") from None
+            # One slow answer is worth another try; only a verifier that keeps failing stops the run.
+            if attempt == RATE_LIMIT_RETRIES:
+                raise VerifierStopped(f"network error ({type(error).__name__})") from None
+            continue
         if response.status_code != 429:
             break
         # Too many checks in a short time: wait a minute, then try again.
