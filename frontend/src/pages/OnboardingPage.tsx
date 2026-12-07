@@ -103,7 +103,7 @@ export default function OnboardingPage() {
                   onContinue={() => goToStep(2)}
                 />
               )}
-              {stepIndex === 2 && <QuestionsStep profile={profile} onBack={() => goToStep(1)} />}
+              {stepIndex === 2 && <QuestionsStep profile={profile} onProfileChange={setProfile} onBack={() => goToStep(1)} />}
             </motion.section>
           </AnimatePresence>
         )}
@@ -607,7 +607,15 @@ function FactAdder({
   )
 }
 
-function QuestionsStep({ profile, onBack }: { profile: Profile; onBack: () => void }) {
+function QuestionsStep({
+  profile,
+  onProfileChange,
+  onBack,
+}: {
+  profile: Profile
+  onProfileChange: Dispatch<SetStateAction<Profile | null>>
+  onBack: () => void
+}) {
   const { session } = useAuthSession()
   const navigate = useNavigate()
   const [fullName, setFullName] = useState<string>(profile.full_name ?? session?.user.user_metadata.full_name ?? '')
@@ -625,10 +633,12 @@ function QuestionsStep({ profile, onBack }: { profile: Profile; onBack: () => vo
     setSaveError('')
     setIsSaving(true)
     try {
-      await fetchFromApi<Profile>('/profile', {
+      // The saved profile must say "onboarded" before we leave, or the app would send the user back here.
+      const savedProfile = await fetchFromApi<Profile>('/profile', {
         method: 'PUT',
         body: { full_name: fullName.trim(), grew_up: grewUp, city: livesIn, target_roles: pickedRoles, interests: pickedInterests },
       })
+      onProfileChange(savedProfile)
       navigate(PAGE_AFTER_ONBOARDING)
     } catch (error) {
       setSaveError((error as Error).message)

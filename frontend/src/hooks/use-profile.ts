@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react'
-
-import { fetchFromApi } from '@/lib/api'
+import { useApiData } from '@/hooks/use-api-data'
 
 export type FactKind = 'education' | 'experience' | 'skill'
 
@@ -31,17 +29,7 @@ export type Profile = {
   facts: { educations: ProfileFact[]; experiences: ProfileFact[]; skills: ProfileFact[] }
 }
 
-// Loads the signed-in user's profile once. Every profile change on the server returns the full profile,
-// so pages pass that answer to setProfile instead of loading again.
 export function useProfile() {
-  const [profile, setProfile] = useState<Profile | null>(null)
-  const [loadError, setLoadError] = useState('')
-
-  useEffect(() => {
-    fetchFromApi<Profile>('/profile')
-      .then(setProfile)
-      .catch((error: Error) => setLoadError(error.message))
-  }, [])
-
-  return { profile, setProfile, loadError }
+  const { data, setData, loadError } = useApiData<Profile>('/profile')
+  return { profile: data, setProfile: setData, loadError }
 }

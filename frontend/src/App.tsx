@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { ReactLenis, useLenis } from 'lenis/react'
 import 'lenis/dist/lenis.css'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
@@ -13,6 +13,10 @@ const AppPagePlaceholder = lazy(() => import('@/pages/AppPagePlaceholder'))
 const AuthPage = lazy(() => import('@/pages/AuthPage'))
 const LandingPage = lazy(() => import('@/pages/LandingPage'))
 const OnboardingPage = lazy(() => import('@/pages/OnboardingPage'))
+const PeoplePage = lazy(() => import('@/pages/PeoplePage'))
+
+// App pages that are built; the rest show a placeholder until their step.
+const BUILT_APP_PAGES: Record<string, ComponentType> = { '/people': PeoplePage }
 
 export default function App() {
   return (
@@ -29,9 +33,10 @@ export default function App() {
                 <Route path="/onboarding" element={<OnboardingPage />} />
                 <Route element={<RequireOnboarding />}>
                   <Route element={<AppShell />}>
-                    {APP_PAGES.map((page) => (
-                      <Route key={page.path} path={page.path} element={<AppPagePlaceholder page={page} />} />
-                    ))}
+                    {APP_PAGES.map((page) => {
+                      const BuiltPage = BUILT_APP_PAGES[page.path]
+                      return <Route key={page.path} path={page.path} element={BuiltPage ? <BuiltPage /> : <AppPagePlaceholder page={page} />} />
+                    })}
                   </Route>
                 </Route>
               </Route>

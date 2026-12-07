@@ -1,6 +1,7 @@
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 
+import { clearSavedAnswers } from '@/hooks/use-api-data'
 import { supabase } from '@/lib/supabase'
 
 type AuthSessionState = { session: Session | null; isCheckingSession: boolean }
@@ -15,7 +16,9 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Supabase reports the saved session first, then every change after it.
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // The next person on this computer must not see the last person's saved pages.
+      if (event === 'SIGNED_OUT') clearSavedAnswers()
       setAuthSessionState({ session, isCheckingSession: false })
     })
     return () => data.subscription.unsubscribe()

@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase'
 
 const API_URL = import.meta.env.VITE_API_URL
 
-type ApiRequest = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: object | FormData }
+type ApiRequest = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: object | FormData }
 
 export async function fetchFromApi<ResponseBody>(path: string, { method = 'GET', body }: ApiRequest = {}) {
   const { data } = await supabase.auth.getSession()

@@ -46,7 +46,8 @@ def save_founder(db, startup_id: int, founder: dict, source_id: int):
             "bio": (founder.get("founder_bio") or "").strip() or None,
             "linkedin_url": founder.get("linkedin_url"),
             "twitter_url": founder.get("twitter_url"),
-            "avatar_url": founder.get("avatar_thumb_url"),
+            # YC gives a signed link that expires in an hour; the same picture is public without the signature.
+            "avatar_url": (founder.get("avatar_thumb_url") or "").split("?")[0] or None,
             "source_id": source_id,
         },
     )
