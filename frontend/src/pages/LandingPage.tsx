@@ -145,7 +145,13 @@ const DATA_SOURCES = [
 // so every screen size gets full rows with no gaps.
 const WALL_LOGO_COUNT = 13
 const WALL_LOGO_COUNT_SMALL_SCREENS = 5
-const BADGE_LOGO_COUNT = 4
+// The hero badge is the first thing people see, so its logos ship with the site instead of waiting for the server.
+const BADGE_STARTUPS = [
+  { name: 'Advantage Club', logo_url: '/images/badge/advantage-club.png' },
+  { name: 'Karbon Card', logo_url: '/images/badge/karbon-card.png' },
+  { name: 'Zuddl', logo_url: '/images/badge/zuddl.png' },
+  { name: 'Codingal', logo_url: '/images/badge/codingal.png' },
+]
 const FOOTER_LINK_GROUPS = [
   { title: 'Product', links: [{ label: 'How it works', to: '#how-it-works' }, { label: 'The data', to: '#the-data' }] },
   { title: 'Account', links: [{ label: 'Sign in', to: '/sign-in' }, { label: 'Create account', to: '/sign-up' }] },
@@ -247,7 +253,7 @@ function SiteHeader() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="absolute inset-x-4 top-16 z-20 flex flex-col rounded-3xl bg-white/75 p-3 shadow-xl ring-1 ring-white/80 backdrop-blur-xl sm:inset-x-9 md:hidden"
+            className="absolute inset-x-4 top-16 z-20 flex flex-col rounded-[1.875rem] bg-white/75 p-3 shadow-xl ring-1 ring-white/80 backdrop-blur-xl sm:inset-x-9 md:hidden"
           >
             <a href="#how-it-works" onClick={closeMenu} className="rounded-2xl px-4 py-3 font-medium hover:bg-white/70">
               How it works
@@ -323,13 +329,12 @@ function HeroSection({ stats }: { stats: DatabaseStats | null }) {
 
 // It is information only, so it is not a link.
 function StartupsBadge({ stats }: { stats: DatabaseStats | null }) {
-  const badgeLogos = stats?.featured_startups.slice(0, BADGE_LOGO_COUNT) ?? []
-  const startupsNotPictured = stats ? stats.startups - badgeLogos.length : 0
+  const startupsNotPictured = stats ? stats.startups - BADGE_STARTUPS.length : 0
 
   return (
     <div className="inline-flex min-h-7 items-center gap-2 rounded-full bg-white/30 px-1 pr-4 text-xs leading-none font-semibold text-ink/75 shadow-[0_1px_1px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.55)] backdrop-blur-md">
       <span className="flex -space-x-2">
-        {badgeLogos.map((startup) => (
+        {BADGE_STARTUPS.map((startup) => (
           <img
             key={startup.name}
             src={startup.logo_url}
@@ -612,7 +617,7 @@ function DataSection({ stats, isServerWaking }: { stats: DatabaseStats | null; i
         <DataPanel
           tag="Emails"
           title="How we find emails"
-          text="We use addresses founders published, check that the company domain receives mail, then test common patterns with a verifier. A guess is always labelled as a guess."
+          text="We use addresses founders published, check that the company domain receives mail, then test common patterns with a verifier. An address we could not confirm is always labelled unconfirmed."
           image={EMAIL_PANEL_IMAGE}
           imageFirst
         >
@@ -636,7 +641,7 @@ function DatabaseWall({ stats }: { stats: DatabaseStats | null }) {
   const tile = 'h-28 rounded-2xl bg-white ring-1 ring-ink/5 sm:h-32'
 
   return (
-    <div className="grid grid-flow-dense grid-cols-2 gap-2 rounded-[2rem] bg-white/50 p-2 ring-1 ring-white md:grid-cols-4 lg:grid-cols-6">
+    <div className="grid grid-flow-dense grid-cols-2 gap-2 rounded-[1.625rem] bg-white/50 p-2 ring-1 ring-white md:grid-cols-4 lg:grid-cols-6">
       <div className="col-span-2 row-span-2 flex flex-col justify-between rounded-2xl bg-sky p-6 text-white sm:p-8">
         <span className="text-sm font-medium text-white/80">Researched one by one</span>
         <span>
@@ -702,7 +707,7 @@ function DataPanel({
   children: ReactNode
 }) {
   return (
-    <div className="grid overflow-hidden rounded-[2rem] bg-white p-2 ring-1 ring-ink/5 lg:grid-cols-2">
+    <div className="grid overflow-hidden rounded-[1.875rem] bg-white p-2 ring-1 ring-ink/5 lg:grid-cols-2">
       <div className="flex flex-col p-6 sm:p-8 lg:p-10">
         <span className="w-fit rounded-full bg-sky/10 px-3 py-1 text-xs font-semibold tracking-[0.15em] text-sky-deep uppercase">
           {tag}
@@ -726,7 +731,7 @@ function EmailConfidenceBar({ stats }: { stats: DatabaseStats | null }) {
   const notFound = stats.founders - stats.verified_emails - stats.best_guess_emails
   const parts = [
     { label: 'verified', count: stats.verified_emails, color: 'bg-sky' },
-    { label: 'best guess', count: stats.best_guess_emails, color: 'bg-sky/30' },
+    { label: 'unconfirmed', count: stats.best_guess_emails, color: 'bg-sky/30' },
     { label: 'not found', count: notFound, color: 'bg-ink/15' },
   ]
   return (

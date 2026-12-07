@@ -17,9 +17,19 @@ const SLOW_ANSWER_MS = 1200
 // If the server does not answer (asleep or restarting), ask again after a short wait, a few times.
 const RETRY_WAIT_MS = 3000
 const MAX_ATTEMPTS = 10
+// The numbers barely change, so a returning visitor sees the last ones at once while fresh ones load.
+const SAVED_STATS_KEY = 'overlap-database-stats'
+
+function readSavedStats(): DatabaseStats | null {
+  try {
+    return JSON.parse(localStorage.getItem(SAVED_STATS_KEY) ?? 'null')
+  } catch {
+    return null
+  }
+}
 
 export function useDatabaseStats() {
-  const [stats, setStats] = useState<DatabaseStats | null>(null)
+  const [stats, setStats] = useState<DatabaseStats | null>(readSavedStats)
   const [isServerWaking, setIsServerWaking] = useState(false)
 
   useEffect(() => {
@@ -32,6 +42,7 @@ export function useDatabaseStats() {
         .then((freshStats) => {
           if (!isStillOnPage) return
           setStats(freshStats)
+          localStorage.setItem(SAVED_STATS_KEY, JSON.stringify(freshStats))
           clearTimeout(slowAnswerTimer)
           setIsServerWaking(false)
         })
