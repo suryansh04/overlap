@@ -5,6 +5,7 @@ import { ArrowLeft, Check, ExternalLink, FileText, Inbox, Loader2, Mail, Refresh
 import { Link, useSearchParams } from 'react-router'
 
 import {
+  appPageClass,
   ConfirmDialog,
   EmailBadge,
   EmptyState,
@@ -89,7 +90,7 @@ export default function MessagesPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className={appPageClass}>
       <PageHeader
         title="Messages"
         subtitle="Every email is built from facts you can check. Sending is a demo: it goes to your own inbox."
@@ -99,8 +100,8 @@ export default function MessagesPage() {
           value={tab}
           onChange={(newTab) => openEmailById(null, newTab)}
           options={[
-            { value: 'drafts', label: `Drafts${drafts.data ? ` · ${drafts.data.length}` : ''}`, icon: FileText },
-            { value: 'outbox', label: `Outbox${sentEmails.data ? ` · ${sentEmails.data.length}` : ''}`, icon: Send },
+            { value: 'drafts', label: 'Drafts', icon: FileText, count: drafts.data?.length },
+            { value: 'outbox', label: 'Outbox', icon: Send, count: sentEmails.data?.length },
           ]}
         />
       </PageHeader>
@@ -199,7 +200,7 @@ function EmailList({
   return (
     <ul
       data-lenis-prevent
-      className={`flex-col overflow-hidden rounded-2xl border bg-card lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100svh-8rem)] lg:overflow-y-auto ${isHiddenOnPhone ? 'hidden' : 'flex'}`}
+      className={`flex-col overflow-hidden rounded-2xl border bg-card lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100svh-7.5rem)] lg:self-start lg:overflow-y-auto ${isHiddenOnPhone ? 'hidden' : 'flex'}`}
     >
       {emails.map((email) => (
         <li key={email.id}>
@@ -246,12 +247,33 @@ function DraftEditor({
   const [isWorking, setIsWorking] = useState(false)
   const [actionError, setActionError] = useState('')
   const autosaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // Edits typed but not yet saved. Opening another draft within the autosave pause would otherwise lose them.
+  const unsavedEdit = useRef<{ subject: string; body: string } | null>(null)
   const words = wordCount(body)
 
-  useEffect(() => () => clearTimeout(autosaveTimer.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(autosaveTimer.current)
+      const edit = unsavedEdit.current
+      if (edit?.subject.trim() && edit.body.trim()) {
+        fetchFromApi<Draft>(`/drafts/${draft.id}`, { method: 'PUT', body: edit })
+          .then(onSaved)
+          .catch(() => {})
+      }
+    },
+    // Runs once, when the editor closes. draft.id cannot change (the editor is keyed by it), and running
+    // again whenever onSaved changes would save half-typed edits on every parent render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+
+  function cancelAutosave() {
+    clearTimeout(autosaveTimer.current)
+    unsavedEdit.current = null
+  }
 
   async function save(newSubject = subject, newBody = body) {
-    clearTimeout(autosaveTimer.current)
+    cancelAutosave()
     if (!newSubject.trim() || !newBody.trim()) {
       setSaveState('failed')
       return false
@@ -272,6 +294,7 @@ function DraftEditor({
     setBody(newBody)
     setSaveState('unsaved')
     clearTimeout(autosaveTimer.current)
+    unsavedEdit.current = { subject: newSubject, body: newBody }
     autosaveTimer.current = setTimeout(() => save(newSubject, newBody), AUTOSAVE_DELAY_MS)
   }
 
@@ -302,8 +325,10 @@ function DraftEditor({
       onSent(await fetchFromApi<Draft>(`/drafts/${draft.id}/send`, { method: 'POST' }))
     })
 
+  // A rewrite or delete replaces the user's edits on purpose, so a waiting autosave must not bring them back.
   const rewriteDraft = () =>
     runAction(async () => {
+      cancelAutosave()
       const rewritten = await fetchFromApi<Draft>(`/drafts/${draft.id}/regenerate`, { method: 'POST' })
       setSubject(rewritten.subject)
       setBody(rewritten.body)
@@ -312,7 +337,10 @@ function DraftEditor({
     })
 
   const deleteDraft = () =>
-    runAction(async () => onDeleted(await fetchFromApi<Draft[]>(`/drafts/${draft.id}`, { method: 'DELETE' })))
+    runAction(async () => {
+      cancelAutosave()
+      onDeleted(await fetchFromApi<Draft[]>(`/drafts/${draft.id}`, { method: 'DELETE' }))
+    })
 
   return (
     <section className="flex flex-col overflow-hidden rounded-2xl border bg-card" onKeyDown={saveOnShortcut}>
@@ -439,9 +467,9 @@ function SentEmail({ email }: { email: Draft }) {
             Sent {email.sent_at && dateAndTime(email.sent_at)} to {email.sent_to} (demo)
           </p>
         </div>
-        <Link to="/pipeline" className={appSecondaryButton}>
+        <Link to="/tracker" className={appSecondaryButton}>
           <Users />
-          Track in Pipeline
+          Open in Tracker
         </Link>
       </div>
       <div className="border-b px-5 py-3">

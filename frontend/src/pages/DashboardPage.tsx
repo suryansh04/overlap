@@ -13,8 +13,9 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { ErrorBanner, PersonPhoto, appPrimaryButton } from '@/components/app-ui'
+import { appPageClass, ErrorBanner, PersonPhoto, appPrimaryButton } from '@/components/app-ui'
 import { useApiData } from '@/hooks/use-api-data'
+import { useProfile } from '@/hooks/use-profile'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useAuthSession } from '@/lib/auth-session'
 import { dateAndTime, shortDate } from '@/lib/format'
@@ -33,6 +34,7 @@ const DAY_MS = 86_400_000
 
 function greeting() {
   const hour = new Date().getHours()
+  if (hour < 5) return 'Working late'
   return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
 }
 
@@ -43,7 +45,9 @@ export default function DashboardPage() {
   const threads = useApiData<PipelineThread[]>('/pipeline')
   // Read once, so every part of the page agrees on what "today" and "late" mean.
   const [now] = useState(() => Date.now())
-  const firstName = String(session?.user.user_metadata.full_name ?? '').split(' ')[0]
+  const { profile } = useProfile()
+  // The name from setup wins over the sign-up name, so the greeting matches the emails.
+  const firstName = String(profile?.full_name ?? session?.user.user_metadata.full_name ?? '').split(' ')[0]
 
   const stages = numbers.data?.stages ?? {}
   const replies = (stages.replied ?? 0) + (stages.meeting_set ?? 0) + (stages.completed ?? 0)
@@ -52,9 +56,9 @@ export default function DashboardPage() {
   const isNewUser = numbers.data && numbers.data.emails_sent === 0 && numbers.data.ready_to_send === 0
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className={appPageClass}>
       <div>
-        <h1 className="font-heading text-4xl tracking-tight md:text-5xl">
+        <h1 className="font-heading text-4xl leading-[1.1] tracking-tight md:text-5xl">
           {greeting()}
           {firstName && `, ${firstName}`}
         </h1>
@@ -81,8 +85,8 @@ export default function DashboardPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <MetricCard icon={FileText} label="Drafts ready to send" value={numbers.data?.ready_to_send} to="/messages" />
         <MetricCard icon={Send} label="Emails sent" value={numbers.data?.emails_sent} to="/messages?tab=outbox" />
-        <MetricCard icon={MessageCircleReply} label="Replies" value={numbers.data && replies} to="/pipeline" />
-        <MetricCard icon={CalendarClock} label="Meetings" value={numbers.data && meetings} to="/pipeline" />
+        <MetricCard icon={MessageCircleReply} label="Replies" value={numbers.data && replies} to="/tracker" />
+        <MetricCard icon={CalendarClock} label="Meetings" value={numbers.data && meetings} to="/tracker" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -195,11 +199,13 @@ function ReadyToSend({ drafts }: { drafts: Draft[] | null }) {
   )
 }
 
-// Next steps with a date and meetings, soonest first, so the user knows what to do today.
 function UpcomingSteps({ threads, now }: { threads: PipelineThread[] | null; now: number }) {
   const upcoming = (threads ?? [])
     .flatMap((thread) => [
-      ...(thread.meeting_at ? [{ thread, when: thread.meeting_at, text: 'Meeting', isMeeting: true }] : []),
+      // A meeting that already happened is not coming up; a late next step still is, shown as overdue.
+      ...(thread.meeting_at && new Date(thread.meeting_at).getTime() >= now
+        ? [{ thread, when: thread.meeting_at, text: 'Meeting', isMeeting: true }]
+        : []),
       ...(thread.next_step && thread.due_date
         ? [{ thread, when: `${thread.due_date}T23:59:00`, text: thread.next_step, isMeeting: false }]
         : []),
@@ -211,14 +217,14 @@ function UpcomingSteps({ threads, now }: { threads: PipelineThread[] | null; now
     <Panel
       title="Coming up"
       action={
-        <Link to="/pipeline" className="text-sm text-primary hover:underline">
-          Pipeline
+        <Link to="/tracker" className="text-sm text-primary hover:underline">
+          Tracker
         </Link>
       }
     >
       {!threads && <div className="h-32 animate-pulse rounded-xl bg-muted" />}
       {threads && upcoming.length === 0 && (
-        <PanelMessage>No next steps or meetings yet. Add them on a Pipeline card.</PanelMessage>
+        <PanelMessage>No next steps or meetings yet. Add them on a Tracker card.</PanelMessage>
       )}
       <ul className="flex flex-col">
         {upcoming.map(({ thread, when, text, isMeeting }) => {
