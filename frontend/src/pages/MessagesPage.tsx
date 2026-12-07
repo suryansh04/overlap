@@ -268,6 +268,15 @@ function DraftEditor({
     [],
   )
 
+  // A reload or closed tab does not close the editor, so an edit still inside the autosave pause would be lost.
+  useEffect(() => {
+    const warnAboutUnsavedEdit = (event: BeforeUnloadEvent) => {
+      if (unsavedEdit.current) event.preventDefault()
+    }
+    window.addEventListener('beforeunload', warnAboutUnsavedEdit)
+    return () => window.removeEventListener('beforeunload', warnAboutUnsavedEdit)
+  }, [])
+
   function cancelAutosave() {
     clearTimeout(autosaveTimer.current)
     unsavedEdit.current = null
