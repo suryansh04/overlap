@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useState, type DragEvent, type FormEvent } from 'react'
+import { useDeferredValue, useEffect, useEffectEvent, useState, type DragEvent, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { CalendarClock, CalendarDays, KanbanSquare, Loader2, Search, X } from 'lucide-react'
 import { Link } from 'react-router'
@@ -378,12 +378,13 @@ function ThreadDrawer({
     reloadEvents()
   }
 
-  // Escape closes the drawer wherever the focus is, not only inside it.
+  // Escape closes the drawer wherever the focus is, not only inside it. The listener is added once:
+  // onClose is a new function on every parent render, and an effect event always calls the newest one.
+  const closeOnEscape = useEffectEvent((event: globalThis.KeyboardEvent) => event.key === 'Escape' && onClose())
   useEffect(() => {
-    const closeOnEscape = (event: globalThis.KeyboardEvent) => event.key === 'Escape' && onClose()
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [onClose])
+  }, [])
 
   async function saveDetails(event: FormEvent) {
     event.preventDefault()

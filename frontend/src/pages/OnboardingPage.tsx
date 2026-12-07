@@ -527,12 +527,17 @@ function FactAdder({
 
   useEffect(() => {
     if (searchText.length < MIN_SEARCH_LENGTH) return
+    // A slow answer for older text must not replace the answer for what is typed now.
+    let isNewestSearch = true
     const suggestionTimer = setTimeout(() => {
       fetchFromApi<FoundName[]>(`/profile/suggestions?kind=${kind}&search=${encodeURIComponent(searchText)}`)
-        .then((names) => setFoundNames({ searchText, names }))
-        .catch(() => setFoundNames({ searchText, names: [] }))
+        .then((names) => isNewestSearch && setFoundNames({ searchText, names }))
+        .catch(() => isNewestSearch && setFoundNames({ searchText, names: [] }))
     }, SUGGESTION_DELAY_MS)
-    return () => clearTimeout(suggestionTimer)
+    return () => {
+      isNewestSearch = false
+      clearTimeout(suggestionTimer)
+    }
   }, [kind, searchText])
 
   const isListed = (name: string) => listedNames.some((listedName) => listedName.toLowerCase() === name.toLowerCase())

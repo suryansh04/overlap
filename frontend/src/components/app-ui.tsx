@@ -171,7 +171,14 @@ const EMAIL_TIP_HEIGHT = 116
 
 // The explanation opens on hover, keyboard focus or a tap, so it works on phones too. It is drawn in
 // document.body, so a table that scrolls sideways cannot cut it off.
-export function EmailBadge({ confidence, isShort = false }: { confidence: EmailConfidence | null; isShort?: boolean }) {
+// The People table has little room, so it shows the short label ("Verified"); elsewhere the full one.
+export function EmailBadge({
+  confidence,
+  labelLength = 'full',
+}: {
+  confidence: EmailConfidence | null
+  labelLength?: 'short' | 'full'
+}) {
   const badge = EMAIL_BADGES[confidence ?? 'none']
   const badgeRef = useRef<HTMLButtonElement>(null)
   const tipId = useId()
@@ -214,7 +221,7 @@ export function EmailBadge({ confidence, isShort = false }: { confidence: EmailC
         className={`inline-flex cursor-help items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${badge.className}`}
       >
         <badge.icon className="size-3.5 shrink-0" />
-        {isShort ? badge.shortLabel : badge.label}
+        {labelLength === 'short' ? badge.shortLabel : badge.label}
       </button>
       {tipPosition &&
         createPortal(
@@ -373,7 +380,6 @@ const MENU_ROOM_PX = 240
 export type DropdownOption<Value extends string> = { value: Value; label: string; icon?: LucideIcon; hint?: string }
 
 // A menu that opens under its button. It replaces the browser's own select, which cannot be styled.
-// keepOpenOnPick suits menus where several options can be on at once, like filters.
 export function Dropdown<Value extends string>({
   label,
   trigger,
@@ -381,7 +387,7 @@ export function Dropdown<Value extends string>({
   options,
   isPicked,
   onPick,
-  keepOpenOnPick = false,
+  picks = 'one',
   align = 'start',
 }: {
   label: string
@@ -390,7 +396,8 @@ export function Dropdown<Value extends string>({
   options: DropdownOption<Value>[]
   isPicked: (value: Value) => boolean
   onPick: (value: Value) => void
-  keepOpenOnPick?: boolean
+  // 'many' is a checklist that stays open while the user ticks items; 'one' closes on the first pick.
+  picks?: 'one' | 'many'
   align?: 'start' | 'end'
 }) {
   // Where the menu opens, measured from the button. The menu is fixed to the window, so a scrolling
@@ -474,7 +481,7 @@ export function Dropdown<Value extends string>({
                 <motion.button
                   key={option.value}
                   type="button"
-                  role={keepOpenOnPick ? 'menuitemcheckbox' : 'menuitemradio'}
+                  role={picks === 'many' ? 'menuitemcheckbox' : 'menuitemradio'}
                   aria-checked={picked}
                   autoFocus={index === 0}
                   initial={{ opacity: 0, x: -4 }}
@@ -482,7 +489,7 @@ export function Dropdown<Value extends string>({
                   transition={{ delay: index * 0.025 }}
                   onClick={() => {
                     onPick(option.value)
-                    if (!keepOpenOnPick) setMenuPosition(null)
+                    if (picks === 'one') setMenuPosition(null)
                   }}
                   className={`flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm whitespace-nowrap outline-none transition-colors hover:bg-muted focus-visible:bg-muted ${
                     picked ? 'font-medium text-foreground' : 'text-muted-foreground'

@@ -18,13 +18,23 @@ const SLOW_ANSWER_MS = 1200
 const RETRY_WAIT_MS = 3000
 const MAX_ATTEMPTS = 10
 // The numbers barely change, so a returning visitor sees the last ones at once while fresh ones load.
-const SAVED_STATS_KEY = 'overlap-database-stats'
+// The version in the key means a copy saved in an older shape is never read as the new one.
+const SAVED_STATS_KEY = 'overlap-database-stats-v1'
 
 function readSavedStats(): DatabaseStats | null {
   try {
     return JSON.parse(localStorage.getItem(SAVED_STATS_KEY) ?? 'null')
   } catch {
     return null
+  }
+}
+
+// Some browsers block storage (private windows, full storage). Saving is a nice extra, so a failure is ignored.
+function saveStats(stats: DatabaseStats) {
+  try {
+    localStorage.setItem(SAVED_STATS_KEY, JSON.stringify(stats))
+  } catch {
+    // Nothing to do: the page still shows the fresh numbers.
   }
 }
 
@@ -42,7 +52,7 @@ export function useDatabaseStats() {
         .then((freshStats) => {
           if (!isStillOnPage) return
           setStats(freshStats)
-          localStorage.setItem(SAVED_STATS_KEY, JSON.stringify(freshStats))
+          saveStats(freshStats)
           clearTimeout(slowAnswerTimer)
           setIsServerWaking(false)
         })

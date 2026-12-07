@@ -219,7 +219,7 @@ export default function PeoplePage() {
               </>
             }
             options={FILTERS}
-            keepOpenOnPick
+            picks="many"
             isPicked={(value) => activeFilters.includes(value)}
             onPick={(value) =>
               setActiveFilters(
@@ -419,7 +419,7 @@ function PeopleTable({
                     <ReasonChips person={person} />
                   </td>
                   <td className="px-3 py-3 pr-5">
-                    <EmailBadge confidence={person.email_confidence} isShort />
+                    <EmailBadge confidence={person.email_confidence} labelLength="short" />
                   </td>
                 </tr>
               )
@@ -773,7 +773,7 @@ function StartupCard({ startup }: { startup: PersonDossier['startup'] }) {
           {startup.one_liner && <p className="mt-1 text-sm">{startup.one_liner}</p>}
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             {startup.location && <span>{startup.location}</span>}
-            {startup.team_size && <span>{startup.team_size} people</span>}
+            {startup.team_size ? <span>{startup.team_size} people</span> : null}
             {startup.industry && <span>{startup.industry}</span>}
           </p>
           <div className="mt-3 flex flex-wrap gap-3 text-sm">
