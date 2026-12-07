@@ -1,4 +1,5 @@
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 import type { Session } from '@supabase/supabase-js'
 
 import { clearSavedAnswers } from '@/hooks/use-api-data'
@@ -29,4 +30,12 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
 export function useAuthSession() {
   return use(AuthSessionContext)
+}
+
+export function useSignOut() {
+  const navigate = useNavigate()
+  return async () => {
+    await supabase.auth.signOut()
+    navigate('/')
+  }
 }

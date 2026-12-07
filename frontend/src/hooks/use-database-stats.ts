@@ -34,7 +34,7 @@ function saveStats(stats: DatabaseStats) {
   try {
     localStorage.setItem(SAVED_STATS_KEY, JSON.stringify(stats))
   } catch {
-    // Nothing to do: the page still shows the fresh numbers.
+    // Ignored on purpose, as above.
   }
 }
 

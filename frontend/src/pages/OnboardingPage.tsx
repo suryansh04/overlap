@@ -8,8 +8,7 @@ import { inkPillButton, textFieldClass, Wordmark } from '@/components/brand'
 import { forgetSavedAnswers } from '@/hooks/use-api-data'
 import { useProfile, type FactKind, type Profile, type ProfileFact } from '@/hooks/use-profile'
 import { fetchFromApi } from '@/lib/api'
-import { useAuthSession } from '@/lib/auth-session'
-import { supabase } from '@/lib/supabase'
+import { useAuthSession, useSignOut } from '@/lib/auth-session'
 
 const ONBOARDING_STEPS = ['Your resume', 'What we read', 'A few questions'] as const
 const PAGE_AFTER_ONBOARDING = '/people'
@@ -74,17 +73,12 @@ export default function OnboardingPage() {
   const { profile, setProfile, loadError } = useProfile()
   const [stepIndex, setStepIndex] = useState(0)
   const lenis = useLenis()
-  const navigate = useNavigate()
+  const signOut = useSignOut()
 
   // A new step starts at the top, even if the button was at the bottom of a long page.
   function goToStep(newStepIndex: number) {
     setStepIndex(newStepIndex)
     lenis?.scrollTo(0, { immediate: true })
-  }
-
-  async function signOut() {
-    await supabase.auth.signOut()
-    navigate('/')
   }
 
   return (
@@ -237,6 +231,7 @@ function ResumeStep({
     formData.append('resume', resumeFile)
     try {
       onProfileChange(await fetchFromApi<Profile>('/profile/resume', { method: 'POST', body: formData }))
+      forgetSavedAnswers('/people', '/dashboard')
       onContinue()
     } catch (error) {
       setUploadError((error as Error).message)
@@ -679,6 +674,12 @@ function QuestionsStep({
   const [saveError, setSaveError] = useState('')
   const interestChoices = [...new Set([...POPULAR_INTERESTS, ...pickedInterests])]
 
+  // "ai" picks the AI chip instead of adding a second one.
+  function addOwnInterest(typedInterest: string) {
+    const interest = interestChoices.find((choice) => choice.toLowerCase() === typedInterest.toLowerCase()) ?? typedInterest
+    if (!pickedInterests.includes(interest)) setPickedInterests([...pickedInterests, interest])
+  }
+
   async function finishOnboarding(event: FormEvent) {
     event.preventDefault()
     setSaveError('')
@@ -737,7 +738,7 @@ function QuestionsStep({
               onToggle={() => setPickedInterests(toggleInList(pickedInterests, interest))}
             />
           ))}
-          <OwnInterestInput onAdd={(interest) => !pickedInterests.includes(interest) && setPickedInterests([...pickedInterests, interest])} />
+          <OwnInterestInput onAdd={addOwnInterest} />
         </ChipQuestion>
       </div>
 

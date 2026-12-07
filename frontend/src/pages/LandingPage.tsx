@@ -174,7 +174,6 @@ export default function LandingPage() {
   )
 }
 
-
 // On tall phone screens the picture would zoom in and put the meadow behind the text, so there it starts
 // lower and fades into a plain sky colour at its top edge.
 function SkyBackground() {
@@ -322,7 +321,6 @@ function HeroSection({ stats }: { stats: DatabaseStats | null }) {
           Free to try · Demo emails go only to your own inbox
         </motion.p>
       </motion.div>
-
     </section>
   )
 }
@@ -427,7 +425,6 @@ function HowItWorksSection() {
                   progress={activeStepProgress}
                 />
               ))}
-
             </div>
 
             <div className="flex flex-col justify-center">

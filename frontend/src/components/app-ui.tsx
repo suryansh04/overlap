@@ -28,6 +28,10 @@ export const appSecondaryButton =
 export const appTextFieldClass =
   'h-10 w-full rounded-xl border bg-card px-3 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15'
 
+// A bar that floats at the bottom of the page, centred over it and not over the sidebar.
+export const floatingBarClass =
+  'fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-[1.375rem] border bg-card p-2 pl-4 shadow-xl lg:left-[calc(var(--sidebar-width)+1rem)]'
+
 // Pages grow with the window (and when the sidebar is folded away) up to a width that still reads well.
 export const appPageClass = 'mx-auto flex w-full max-w-[100rem] flex-col gap-6'
 
@@ -62,9 +66,10 @@ export function PersonPhoto({
   src: string | null
   size?: keyof typeof PHOTO_SIZES
 }) {
-  const [hasFailed, setHasFailed] = useState(false)
+  // The address that failed, not just "failed": one element shows different people as the user moves through them.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const sizeClass = PHOTO_SIZES[size]
-  if (!src || hasFailed) {
+  if (!src || src === failedSrc) {
     return (
       <span
         className={`grid shrink-0 place-items-center rounded-full bg-accent font-semibold text-accent-foreground ${sizeClass}`}
@@ -79,15 +84,15 @@ export function PersonPhoto({
       alt=""
       loading="lazy"
       referrerPolicy="no-referrer"
-      onError={() => setHasFailed(true)}
+      onError={() => setFailedSrc(src)}
       className={`shrink-0 rounded-full bg-muted object-cover ${sizeClass}`}
     />
   )
 }
 
 export function StartupLogo({ name, src, className = 'size-6' }: { name: string; src: string | null; className?: string }) {
-  const [hasFailed, setHasFailed] = useState(false)
-  if (!src || hasFailed) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  if (!src || src === failedSrc) {
     return (
       <span
         className={`grid shrink-0 place-items-center rounded-md bg-muted text-[10px] font-semibold text-muted-foreground ${className}`}
@@ -101,7 +106,7 @@ export function StartupLogo({ name, src, className = 'size-6' }: { name: string;
       src={src}
       alt=""
       loading="lazy"
-      onError={() => setHasFailed(true)}
+      onError={() => setFailedSrc(src)}
       className={`shrink-0 rounded-md bg-white object-contain ${className}`}
     />
   )
@@ -120,7 +125,8 @@ export const REASON_STYLES: Record<ReasonKind, { icon: LucideIcon; describe: (la
 // Shared schools and employers are the strongest reasons, so they get the accent colour.
 const STRONG_REASONS: ReasonKind[] = ['school', 'employer']
 
-const chipLabel = (reason: MatchReason) =>
+// The short form people know: "IIT Bombay", or "Bengaluru" without the state.
+export const shortReasonLabel = (reason: MatchReason) =>
   reason.kind === 'city' ? reason.label.split(',')[0] : reason.kind === 'school' ? shortSchoolName(reason.label) : reason.label
 
 export function ReasonChip({ reason }: { reason: MatchReason }) {
@@ -134,7 +140,7 @@ export function ReasonChip({ reason }: { reason: MatchReason }) {
       }`}
     >
       <Icon className="size-3.5 shrink-0" />
-      <span className="truncate">{chipLabel(reason)}</span>
+      <span className="truncate">{shortReasonLabel(reason)}</span>
     </span>
   )
 }
@@ -165,13 +171,17 @@ const EMAIL_BADGES: Record<EmailConfidence, { label: string; shortLabel: string;
   },
 }
 
+// The window's size without its scrollbar. Pop-ups are placed against this, or they can open under the scrollbar.
+function visibleWindowSize() {
+  return { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight }
+}
+
 const EMAIL_TIP_HALF_WIDTH = 132
 // Room the explanation needs below the badge; with less, it opens above.
 const EMAIL_TIP_HEIGHT = 116
 
-// The explanation opens on hover, keyboard focus or a tap, so it works on phones too. It is drawn in
-// document.body, so a table that scrolls sideways cannot cut it off.
-// The People table has little room, so it shows the short label ("Verified"); elsewhere the full one.
+// The explanation opens on hover, focus or a tap, so it also works on phones. It is drawn in document.body,
+// so a table that scrolls sideways cannot cut it off.
 export function EmailBadge({
   confidence,
   labelLength = 'full',
@@ -187,11 +197,12 @@ export function EmailBadge({
   const showTip = () => {
     const box = badgeRef.current?.getBoundingClientRect()
     if (!box) return
-    const opensAbove = box.bottom + EMAIL_TIP_HEIGHT > window.innerHeight
+    const visible = visibleWindowSize()
+    const opensAbove = box.bottom + EMAIL_TIP_HEIGHT > visible.height
     const center = box.left + box.width / 2
     setTipPosition({
-      ...(opensAbove ? { bottom: window.innerHeight - box.top + 6 } : { top: box.bottom + 6 }),
-      left: Math.min(Math.max(center, EMAIL_TIP_HALF_WIDTH + 8), window.innerWidth - EMAIL_TIP_HALF_WIDTH - 8),
+      ...(opensAbove ? { bottom: visible.height - box.top + 6 } : { top: box.bottom + 6 }),
+      left: Math.min(Math.max(center, EMAIL_TIP_HALF_WIDTH + 8), visible.width - EMAIL_TIP_HALF_WIDTH - 8),
     })
   }
   const hideTip = () => setTipPosition(null)
@@ -340,7 +351,12 @@ export function ConfirmDialog({
   return (
     <div
       className="fixed inset-0 z-50 grid place-items-center p-4"
-      onKeyDown={(event) => event.key === 'Escape' && !isBusy && onCancel()}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        // Escape closes only this dialog, not a drawer it was opened from.
+        event.stopPropagation()
+        if (!isBusy) onCancel()
+      }}
     >
       <motion.button
         type="button"
@@ -377,9 +393,9 @@ export function ConfirmDialog({
 
 const MENU_ROOM_PX = 240
 
-export type DropdownOption<Value extends string> = { value: Value; label: string; icon?: LucideIcon; hint?: string }
+type DropdownOption<Value extends string> = { value: Value; label: string; icon?: LucideIcon; hint?: string }
 
-// A menu that opens under its button. It replaces the browser's own select, which cannot be styled.
+// Replaces the browser's own select, which cannot be styled.
 export function Dropdown<Value extends string>({
   label,
   trigger,
@@ -427,10 +443,11 @@ export function Dropdown<Value extends string>({
     if (isOpen) return setMenuPosition(null)
     const buttonBox = event.currentTarget.getBoundingClientRect()
     // Near the bottom of the window the menu opens upwards instead, so it stays on screen.
-    const opensUp = buttonBox.bottom + MENU_ROOM_PX > window.innerHeight
+    const visible = visibleWindowSize()
+    const opensUp = buttonBox.bottom + MENU_ROOM_PX > visible.height
     setMenuPosition({
-      ...(opensUp ? { bottom: window.innerHeight - buttonBox.top + 8 } : { top: buttonBox.bottom + 8 }),
-      ...(align === 'end' ? { right: window.innerWidth - buttonBox.right } : { left: buttonBox.left }),
+      ...(opensUp ? { bottom: visible.height - buttonBox.top + 8 } : { top: buttonBox.bottom + 8 }),
+      ...(align === 'end' ? { right: visible.width - buttonBox.right } : { left: buttonBox.left }),
     })
   }
 

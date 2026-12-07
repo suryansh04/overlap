@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   KanbanSquare,
@@ -14,12 +14,11 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 
 import { Wordmark } from '@/components/brand'
 import { useStoredState } from '@/hooks/use-stored-state'
-import { useAuthSession } from '@/lib/auth-session'
-import { supabase } from '@/lib/supabase'
+import { useAuthSession, useSignOut } from '@/lib/auth-session'
 
 type AppPage = { path: string; label: string; icon: LucideIcon; menuGroup: string }
 
@@ -49,13 +48,15 @@ export function AppShell() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   return (
-    <div className="min-h-svh bg-background text-foreground lg:flex">
+    // The sidebar's width lives in one variable, so bars fixed to the window can centre over the page next to it.
+    <div
+      style={{ '--sidebar-width': isSidebarCollapsed ? '4.25rem' : '18.125rem' } as CSSProperties}
+      className="min-h-svh bg-background text-foreground lg:flex"
+    >
       {/* data-lenis-prevent lets the mouse wheel scroll the menu itself; otherwise smooth scrolling takes the wheel. */}
       <aside
         data-lenis-prevent
-        className={`hidden border-r bg-sidebar transition-[width] duration-300 ease-out lg:sticky lg:top-0 lg:flex lg:h-svh lg:shrink-0 ${
-          isSidebarCollapsed ? 'lg:w-17' : 'lg:w-72.5'
-        }`}
+        className="hidden border-r bg-sidebar transition-[width] duration-300 ease-out lg:sticky lg:top-0 lg:flex lg:h-svh lg:w-(--sidebar-width) lg:shrink-0"
       >
         <SidebarContent
           isCollapsed={isSidebarCollapsed}
@@ -115,12 +116,7 @@ function SidebarContent({
   onClose?: () => void
 }) {
   const rowClass = `${sidebarRowClass} ${sidebarRowSizeClass(isCollapsed)}`
-  const navigate = useNavigate()
-
-  async function signOut() {
-    await supabase.auth.signOut()
-    navigate('/')
-  }
+  const signOut = useSignOut()
 
   return (
     <div className="flex w-full min-w-0 flex-col text-sidebar-foreground">
@@ -184,7 +180,7 @@ function SidebarContent({
   )
 }
 
-// Bionis has a promo card here. We use the spot to say the one thing every user must know.
+// The one thing every user must know stays in view on every page.
 function DemoSafetyCard() {
   return (
     <div className="flex flex-col gap-4 rounded-2xl border bg-[linear-gradient(347deg,var(--background)_47%,#4d8dff_306%)] p-4">

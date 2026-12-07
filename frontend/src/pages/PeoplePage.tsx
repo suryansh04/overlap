@@ -28,11 +28,13 @@ import {
   EmailBadge,
   EmptyState,
   ErrorBanner,
+  floatingBarClass,
   LoadingRows,
   PageHeader,
   PersonPhoto,
   REASON_STYLES,
   ReasonChip,
+  shortReasonLabel,
   SegmentedControl,
   StartupLogo,
   appPrimaryButton,
@@ -495,7 +497,7 @@ function SelectionBar({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 80, opacity: 0 }}
           transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-          className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-[1.375rem] border bg-card p-2 pl-4 shadow-xl lg:left-72"
+          className={floatingBarClass}
         >
           <span className="text-sm">
             <span className="font-medium">{selectedCount}</span> selected
@@ -563,9 +565,7 @@ function DossierView({
                 <span className="block truncate text-sm font-medium">{person.full_name}</span>
                 <span className="block truncate text-xs text-muted-foreground">
                   {person.reasons[0]
-                    ? REASON_STYLES[person.reasons[0].kind].describe(
-                        person.reasons[0].kind === 'school' ? shortSchoolName(person.reasons[0].label) : person.reasons[0].label,
-                      )
+                    ? REASON_STYLES[person.reasons[0].kind].describe(shortReasonLabel(person.reasons[0]))
                     : person.startup_name}
                 </span>
               </span>
@@ -747,6 +747,12 @@ function DossierAction({ dossier, onDraft, isDrafting }: { dossier: PersonDossie
 }
 
 function StartupCard({ startup }: { startup: PersonDossier['startup'] }) {
+  const links = [
+    { url: startup.website, label: 'Website', icon: Building2 },
+    { url: startup.yc_url, label: 'YC page', icon: ExternalLink },
+    { url: startup.funding_source_url, label: 'Funding news', icon: ExternalLink },
+    { url: startup.careers_url, label: 'Careers', icon: ExternalLink },
+  ].filter((link) => link.url)
   return (
     <section className="rounded-2xl border bg-card p-5 sm:p-6">
       <div className="flex items-start gap-4">
@@ -777,46 +783,17 @@ function StartupCard({ startup }: { startup: PersonDossier['startup'] }) {
             {startup.industry && <span>{startup.industry}</span>}
           </p>
           <div className="mt-3 flex flex-wrap gap-3 text-sm">
-            {startup.website && (
+            {links.map((link) => (
               <a
-                href={startup.website}
+                key={link.label}
+                href={link.url ?? undefined}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-primary hover:underline"
               >
-                <Building2 className="size-3.5" /> Website
+                <link.icon className="size-3.5" /> {link.label}
               </a>
-            )}
-            {startup.yc_url && (
-              <a
-                href={startup.yc_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-primary hover:underline"
-              >
-                <ExternalLink className="size-3.5" /> YC page
-              </a>
-            )}
-            {startup.funding_source_url && (
-              <a
-                href={startup.funding_source_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-primary hover:underline"
-              >
-                <ExternalLink className="size-3.5" /> Funding news
-              </a>
-            )}
-            {startup.careers_url && (
-              <a
-                href={startup.careers_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-primary hover:underline"
-              >
-                <ExternalLink className="size-3.5" /> Careers
-              </a>
-            )}
+            ))}
           </div>
         </div>
       </div>

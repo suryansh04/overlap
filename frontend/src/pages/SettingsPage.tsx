@@ -13,10 +13,11 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
 import {
   ErrorBanner,
+  floatingBarClass,
   LoadingRows,
   PageHeader,
   appPrimaryButton,
@@ -25,8 +26,7 @@ import {
 } from '@/components/app-ui'
 import { useProfile, type Profile } from '@/hooks/use-profile'
 import { fetchFromApi } from '@/lib/api'
-import { useAuthSession } from '@/lib/auth-session'
-import { supabase } from '@/lib/supabase'
+import { useAuthSession, useSignOut } from '@/lib/auth-session'
 
 // What the server writes when a part is left empty (see email_parts in the backend).
 const DEFAULT_ASK = 'Would you be open to a 15-minute chat in the next week or two?'
@@ -329,7 +329,7 @@ function UnsavedChangesBar({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 80, opacity: 0 }}
           transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-          className="fixed inset-x-4 bottom-4 z-30 mx-auto flex min-h-14 max-w-lg items-center justify-between gap-3 rounded-[1.375rem] border bg-card p-2 pl-4 shadow-xl"
+          className={`${floatingBarClass} min-h-14`}
         >
           <span className="flex items-center gap-2 text-sm">
             {hasChanges ? (
@@ -392,13 +392,12 @@ function SendingSection() {
 }
 
 function AccountSection() {
-  const navigate = useNavigate()
+  const signOutAndLeave = useSignOut()
   const [isSigningOut, setIsSigningOut] = useState(false)
 
-  async function signOut() {
+  function signOut() {
     setIsSigningOut(true)
-    await supabase.auth.signOut()
-    navigate('/')
+    signOutAndLeave()
   }
 
   return (

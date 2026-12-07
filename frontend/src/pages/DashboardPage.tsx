@@ -211,7 +211,8 @@ function UpcomingSteps({ threads, now }: { threads: PipelineThread[] | null; now
         ? [{ thread, when: `${thread.due_date}T23:59:00`, text: thread.next_step, isMeeting: false }]
         : []),
     ])
-    .sort((first, second) => first.when.localeCompare(second.when))
+    // Compared as times: meetings are saved in UTC and due dates in local time, so their text does not sort.
+    .sort((first, second) => new Date(first.when).getTime() - new Date(second.when).getTime())
     .slice(0, UPCOMING_SHOWN)
 
   return (
@@ -348,7 +349,6 @@ function ActivityHeatmap({ activity, now }: { activity: { day: string; count: nu
   const isMedium = useMediaQuery('(min-width: 640px)')
   const weekCount = isWide ? 26 : isMedium ? 20 : 12
   const countByDay = new Map((activity ?? []).map((row) => [row.day, row.count]))
-  const totalActions = (activity ?? []).reduce((sum, row) => sum + row.count, 0)
 
   // Columns are weeks ending this week; rows run Sunday to Saturday.
   const today = new Date(now)
@@ -356,6 +356,8 @@ function ActivityHeatmap({ activity, now }: { activity: { day: string; count: nu
   const weeks = Array.from({ length: weekCount }, (_, weekIndex) =>
     Array.from({ length: 7 }, (_, dayIndex) => new Date(firstDay.getTime() + (weekIndex * 7 + dayIndex) * DAY_MS)),
   )
+  // The server sends a whole year; the total counts only the weeks drawn, to match its label.
+  const totalActions = weeks.flat().reduce((sum, day) => sum + (countByDay.get(dayKey(day)) ?? 0), 0)
 
   return (
     <section className="flex flex-col rounded-2xl border bg-card lg:col-span-2">

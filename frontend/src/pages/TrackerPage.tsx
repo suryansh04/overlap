@@ -371,15 +371,15 @@ function ThreadDrawer({
   const [isSaving, setIsSaving] = useState(false)
   const [saveResult, setSaveResult] = useState<'saved' | 'failed' | null>(null)
 
-  // A stage move adds a line to the history, so it is fetched again.
-  const [shownStage, setShownStage] = useState(thread.stage)
-  if (shownStage !== thread.stage) {
-    setShownStage(thread.stage)
+  // A saved change can add a history line. updated_at changes only once the server has saved, while the board
+  // moves a card before that, so the history is fetched when updated_at changes.
+  const [shownUpdatedAt, setShownUpdatedAt] = useState(thread.updated_at)
+  if (shownUpdatedAt !== thread.updated_at) {
+    setShownUpdatedAt(thread.updated_at)
     reloadEvents()
   }
 
-  // Escape closes the drawer wherever the focus is, not only inside it. The listener is added once:
-  // onClose is a new function on every parent render, and an effect event always calls the newest one.
+  // Escape closes the drawer wherever the focus is. An effect event keeps one listener while onClose changes.
   const closeOnEscape = useEffectEvent((event: globalThis.KeyboardEvent) => event.key === 'Escape' && onClose())
   useEffect(() => {
     window.addEventListener('keydown', closeOnEscape)
@@ -397,7 +397,6 @@ function ThreadDrawer({
     })
     setIsSaving(false)
     setSaveResult(didSave ? 'saved' : 'failed')
-    if (didSave) reloadEvents()
   }
 
   return (
