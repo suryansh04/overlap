@@ -69,7 +69,7 @@ export type PersonDossier = {
   skills: FounderFact[]
 }
 
-export type FactUsed = {
+type FactUsed = {
   id: string
   kind: string
   label: string

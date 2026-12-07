@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from 'react'
-import { motion } from 'motion/react'
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import {
-  BadgeCheck,
+  MailCheck,
+  Check,
+  ChevronDown,
   Briefcase,
-  CircleHelp,
+  MailWarning,
   GraduationCap,
   Heart,
   Loader2,
@@ -15,20 +17,24 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+import { shortSchoolName } from '@/lib/format'
 import type { EmailConfidence, MatchReason, ReasonKind } from '@/lib/types'
 
 export const appPrimaryButton =
-  'inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4'
+  'inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm outline-none transition hover:bg-primary/90 focus-visible:ring-4 focus-visible:ring-primary/30 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4'
 export const appSecondaryButton =
-  'inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border bg-card px-4 text-sm font-medium transition hover:bg-muted active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4'
+  'inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border bg-card px-4 text-sm font-medium outline-none transition hover:bg-muted focus-visible:ring-4 focus-visible:ring-primary/20 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4'
 export const appTextFieldClass =
   'h-10 w-full rounded-xl border bg-card px-3 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15'
+
+// Pages grow with the window (and when the sidebar is folded away) up to a width that still reads well.
+export const appPageClass = 'mx-auto flex w-full max-w-[100rem] flex-col gap-6'
 
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="font-heading text-4xl tracking-tight md:text-5xl">{title}</h1>
+        <h1 className="font-heading text-4xl leading-[1.1] tracking-tight md:text-5xl">{title}</h1>
         {subtitle && <p className="mt-1.5 text-muted-foreground">{subtitle}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -46,7 +52,6 @@ const initialsOf = (name: string) =>
     .map((word) => word[0].toUpperCase())
     .join('')
 
-// Falls back to initials when there is no photo or it fails to load.
 export function PersonPhoto({
   name,
   src,
@@ -114,52 +119,59 @@ export const REASON_STYLES: Record<ReasonKind, { icon: LucideIcon; describe: (la
 // Shared schools and employers are the strongest reasons, so they get the accent colour.
 const STRONG_REASONS: ReasonKind[] = ['school', 'employer']
 
+const chipLabel = (reason: MatchReason) =>
+  reason.kind === 'city' ? reason.label.split(',')[0] : reason.kind === 'school' ? shortSchoolName(reason.label) : reason.label
+
 export function ReasonChip({ reason }: { reason: MatchReason }) {
   const { icon: Icon } = REASON_STYLES[reason.kind]
   const isStrong = STRONG_REASONS.includes(reason.kind)
   return (
     <span
       title={REASON_STYLES[reason.kind].describe(reason.label)}
-      className={`inline-flex max-w-56 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+      className={`inline-flex max-w-44 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
         isStrong ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'
       }`}
     >
       <Icon className="size-3.5 shrink-0" />
-      <span className="truncate">{reason.kind === 'city' ? reason.label.split(',')[0] : reason.label}</span>
+      <span className="truncate">{chipLabel(reason)}</span>
     </span>
   )
 }
 
-const EMAIL_BADGES: Record<EmailConfidence, { label: string; icon: LucideIcon; className: string; explanation: string }> = {
+const EMAIL_BADGES: Record<EmailConfidence, { label: string; shortLabel: string; icon: LucideIcon; className: string; explanation: string }> = {
   verified: {
     label: 'Verified email',
-    icon: BadgeCheck,
+    shortLabel: 'Verified',
+    icon: MailCheck,
     className: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
     explanation: 'The mail server confirmed this address, or the founder published it.',
   },
   catch_all_guess: {
-    label: 'Best guess',
-    icon: CircleHelp,
+    label: 'Unconfirmed email',
+    shortLabel: 'Unconfirmed',
+    icon: MailWarning,
     className: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-    explanation: 'Their company accepts every address, so we picked the most common pattern.',
+    explanation:
+      "Built from their company's usual email pattern. Their mail server accepts every address, so it can't confirm this one.",
   },
   none: {
     label: 'No email',
+    shortLabel: 'None',
     icon: MailX,
     className: 'bg-muted text-muted-foreground',
     explanation: 'We could not find a working address for this founder.',
   },
 }
 
-export function EmailBadge({ confidence }: { confidence: EmailConfidence | null }) {
+export function EmailBadge({ confidence, isShort = false }: { confidence: EmailConfidence | null; isShort?: boolean }) {
   const badge = EMAIL_BADGES[confidence ?? 'none']
   return (
     <span
       title={badge.explanation}
       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${badge.className}`}
     >
-      <badge.icon className="size-3.5" />
-      {badge.label}
+      <badge.icon className="size-3.5 shrink-0" />
+      {isShort ? badge.shortLabel : badge.label}
     </span>
   )
 }
@@ -208,7 +220,7 @@ export function SegmentedControl<Value extends string>({
   onChange,
   label,
 }: {
-  options: { value: Value; label: string; icon?: LucideIcon }[]
+  options: { value: Value; label: string; icon?: LucideIcon; count?: number }[]
   value: Value
   onChange: (value: Value) => void
   label: string
@@ -228,13 +240,21 @@ export function SegmentedControl<Value extends string>({
         >
           {option.icon && <option.icon />}
           {option.label}
+          {option.count !== undefined && (
+            <span
+              className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${
+                value === option.value ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground'
+              }`}
+            >
+              {option.count}
+            </span>
+          )}
         </button>
       ))}
     </div>
   )
 }
 
-// A small "are you sure?" box. Escape or a click outside cancels.
 export function ConfirmDialog({
   isOpen,
   title,
@@ -288,6 +308,142 @@ export function ConfirmDialog({
           </button>
         </div>
       </motion.div>
+    </div>
+  )
+}
+
+const MENU_ROOM_PX = 240
+
+export type DropdownOption<Value extends string> = { value: Value; label: string; icon?: LucideIcon; hint?: string }
+
+// A menu that opens under its button. It replaces the browser's own select, which cannot be styled.
+// keepOpenOnPick suits menus where several options can be on at once, like filters.
+export function Dropdown<Value extends string>({
+  label,
+  trigger,
+  triggerClassName,
+  options,
+  isPicked,
+  onPick,
+  keepOpenOnPick = false,
+  align = 'start',
+}: {
+  label: string
+  trigger: ReactNode
+  triggerClassName: string
+  options: DropdownOption<Value>[]
+  isPicked: (value: Value) => boolean
+  onPick: (value: Value) => void
+  keepOpenOnPick?: boolean
+  align?: 'start' | 'end'
+}) {
+  // Where the menu opens, measured from the button. The menu is fixed to the window, so a scrolling
+  // parent (like a Tracker column) cannot cut it off.
+  const [menuPosition, setMenuPosition] = useState<{ top?: number; bottom?: number; left?: number; right?: number } | null>(null)
+  const isOpen = menuPosition !== null
+  const menuRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!isOpen) return
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuPosition(null)
+    }
+    const close = () => setMenuPosition(null)
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    window.addEventListener('scroll', close, { capture: true, passive: true })
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [isOpen])
+
+  function toggleMenu(event: MouseEvent<HTMLButtonElement>) {
+    if (isOpen) return setMenuPosition(null)
+    const buttonBox = event.currentTarget.getBoundingClientRect()
+    // Near the bottom of the window the menu opens upwards instead, so it stays on screen.
+    const opensUp = buttonBox.bottom + MENU_ROOM_PX > window.innerHeight
+    setMenuPosition({
+      ...(opensUp ? { bottom: window.innerHeight - buttonBox.top + 8 } : { top: buttonBox.bottom + 8 }),
+      ...(align === 'end' ? { right: window.innerWidth - buttonBox.right } : { left: buttonBox.left }),
+    })
+  }
+
+  function moveFocus(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      setMenuPosition(null)
+      return triggerRef.current?.focus()
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    event.preventDefault()
+    const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]') ?? [])]
+    const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement)
+    const step = event.key === 'ArrowDown' ? 1 : -1
+    items[(currentIndex + step + items.length) % items.length]?.focus()
+  }
+
+  return (
+    <div ref={menuRef} className="relative" onKeyDown={moveFocus} onClick={(event) => event.stopPropagation()}>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-label={label}
+        onClick={toggleMenu}
+        className={triggerClassName}
+      >
+        {trigger}
+        <ChevronDown className={`size-4 shrink-0 opacity-60 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            role="menu"
+            aria-label={label}
+            initial={{ opacity: 0, scale: 0.95, y: -6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: -4, transition: { duration: 0.12 } }}
+            transition={{ type: 'spring', damping: 26, stiffness: 420 }}
+            style={menuPosition}
+            className={`fixed z-50 flex min-w-52 flex-col gap-0.5 rounded-2xl border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-8px_rgba(12,34,54,0.18)] ${
+              align === 'end' ? 'origin-top-right' : 'origin-top-left'
+            }`}
+          >
+            {options.map((option, index) => {
+              const picked = isPicked(option.value)
+              return (
+                <motion.button
+                  key={option.value}
+                  type="button"
+                  role={keepOpenOnPick ? 'menuitemcheckbox' : 'menuitemradio'}
+                  aria-checked={picked}
+                  autoFocus={index === 0}
+                  initial={{ opacity: 0, x: -4 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.025 }}
+                  onClick={() => {
+                    onPick(option.value)
+                    if (!keepOpenOnPick) setMenuPosition(null)
+                  }}
+                  className={`flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm whitespace-nowrap outline-none transition-colors hover:bg-muted focus-visible:bg-muted ${
+                    picked ? 'font-medium text-foreground' : 'text-muted-foreground'
+                  }`}
+                >
+                  {option.icon && <option.icon className="size-4 shrink-0" />}
+                  <span className="flex-1">
+                    {option.label}
+                    {option.hint && <span className="block text-xs font-normal text-muted-foreground">{option.hint}</span>}
+                  </span>
+                  <Check className={`size-4 shrink-0 text-primary transition-opacity ${picked ? 'opacity-100' : 'opacity-0'}`} />
+                </motion.button>
+              )
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

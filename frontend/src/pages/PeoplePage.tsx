@@ -1,23 +1,29 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowLeft,
+  BadgeCheck,
   Building2,
-  Check,
   ExternalLink,
+  GraduationCap,
   LayoutList,
+  ListFilter,
   Loader2,
   Mail,
   PanelsTopLeft,
+  Rocket,
   Search,
   Sparkles,
   Users,
   X,
+  type LucideIcon,
 } from 'lucide-react'
 import { useLenis } from 'lenis/react'
 import { Link, useSearchParams } from 'react-router'
 
 import {
+  appPageClass,
+  Dropdown,
   EmailBadge,
   EmptyState,
   ErrorBanner,
@@ -35,6 +41,7 @@ import {
 import { preloadApiData, useApiData } from '@/hooks/use-api-data'
 import { useDraftEmails } from '@/hooks/use-draft-emails'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { SHORT_SCHOOL_NAMES, shortSchoolName } from '@/lib/format'
 import type { FounderFact, PersonDossier, RankedPerson } from '@/lib/types'
 
 const MAX_DRAFTS_AT_ONCE = 10
@@ -46,39 +53,37 @@ type PeopleFilter = 'hiring' | 'verified' | 'shared'
 const FILTERS: {
   value: PeopleFilter
   label: string
+  icon: LucideIcon
   matches: (person: RankedPerson) => boolean
 }[] = [
   {
     value: 'shared',
-    label: 'Same school or employer',
+    label: 'Same school or job',
+    icon: GraduationCap,
     matches: (person) => person.reasons.some((reason) => reason.kind === 'school' || reason.kind === 'employer'),
   },
   {
     value: 'hiring',
     label: 'Hiring now',
+    icon: Rocket,
     matches: (person) => person.is_hiring,
   },
   {
     value: 'verified',
     label: 'Verified email',
+    icon: BadgeCheck,
     matches: (person) => person.email_confidence === 'verified',
   },
-]
-
-// People search for "IIT", but the data says "Indian Institute of Technology".
-const SHORT_SCHOOL_NAMES: [string, string][] = [
-  ['indian institute of information technology', 'iiit'],
-  ['indian institute of technology', 'iit'],
-  ['indian institute of management', 'iim'],
-  ['national institute of technology', 'nit'],
 ]
 
 function searchableText(person: RankedPerson) {
   const text = [person.full_name, person.startup_name, person.university, ...person.reasons.map((reason) => reason.label)]
     .join(' ')
     .toLowerCase()
+  // People search for "IIT", but the data says "Indian Institute of Technology".
   return SHORT_SCHOOL_NAMES.reduce(
-    (withShortNames, [fullName, shortName]) => withShortNames.replaceAll(fullName, `${fullName} ${shortName}`),
+    (withShortNames, [fullName, shortName]) =>
+      withShortNames.replaceAll(fullName.toLowerCase(), `${fullName} ${shortName}`.toLowerCase()),
     text,
   )
 }
@@ -99,6 +104,18 @@ export default function PeoplePage() {
   const openPersonId = Number(searchParams.get('person')) || null
 
   const [searchText, setSearchText] = useState('')
+  const searchBoxRef = useRef<HTMLInputElement>(null)
+  // "/" jumps to search, as on GitHub and Linear, unless the user is already typing somewhere.
+  useEffect(() => {
+    function focusSearchOnSlash(event: KeyboardEvent) {
+      const isTyping = (event.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')
+      if (event.key !== '/' || isTyping) return
+      event.preventDefault()
+      searchBoxRef.current?.focus()
+    }
+    window.addEventListener('keydown', focusSearchOnSlash)
+    return () => window.removeEventListener('keydown', focusSearchOnSlash)
+  }, [])
   const deferredSearchText = useDeferredValue(searchText)
   const [activeFilters, setActiveFilters] = useState<PeopleFilter[]>([])
   const [selectedIds, setSelectedIds] = useState<number[]>([])
@@ -132,7 +149,7 @@ export default function PeoplePage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-24">
+    <div className={`${appPageClass} pb-24`}>
       <PageHeader
         title="People"
         subtitle={people ? `${people.length} founders, ranked by what you have in common` : 'Ranking founders for you…'}
@@ -146,10 +163,6 @@ export default function PeoplePage() {
             { value: 'dossier', label: 'Dossier', icon: PanelsTopLeft },
           ]}
         />
-        <Link to="/messages" className={appSecondaryButton}>
-          <Mail />
-          Drafts
-        </Link>
       </PageHeader>
 
       {/* On small screens the open profile is the whole page, so the banner and filters step aside. */}
@@ -168,43 +181,55 @@ export default function PeoplePage() {
         {draftError && <ErrorBanner message={draftError} />}
         {loadError && <ErrorBanner message={`We could not load your people. ${loadError}`} onRetry={reload} />}
 
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <label className="relative flex-1 lg:max-w-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-0 flex-1 sm:max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
+              ref={searchBoxRef}
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
+              onKeyDown={(event) => event.key === 'Escape' && setSearchText('')}
               placeholder="Search name, startup, school or skill"
               aria-label="Search people"
-              className={`${appTextFieldClass} pl-9`}
+              className={`${appTextFieldClass} pr-9 pl-9`}
             />
+            <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden h-5 -translate-y-1/2 place-items-center rounded-md border bg-muted px-1.5 font-sans text-[11px] text-muted-foreground lg:grid">
+              /
+            </kbd>
           </label>
-          <div className="flex flex-wrap gap-2">
-            {FILTERS.map((filter) => {
-              const isActive = activeFilters.includes(filter.value)
-              return (
-                <button
-                  key={filter.value}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() =>
-                    setActiveFilters(
-                      isActive ? activeFilters.filter((value) => value !== filter.value) : [...activeFilters, filter.value],
-                    )
-                  }
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition ${
-                    isActive
-                      ? 'border-primary bg-accent text-accent-foreground'
-                      : 'bg-card text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {isActive && <Check className="size-3.5" />}
-                  {filter.label}
-                </button>
+          <Dropdown
+            label="Filter people"
+            triggerClassName={`${appSecondaryButton} ${activeFilters.length > 0 ? 'border-primary/40 text-primary' : ''}`}
+            trigger={
+              <>
+                <ListFilter />
+                Filters
+                {activeFilters.length > 0 && (
+                  <span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] text-primary-foreground tabular-nums">
+                    {activeFilters.length}
+                  </span>
+                )}
+              </>
+            }
+            options={FILTERS}
+            keepOpenOnPick
+            isPicked={(value) => activeFilters.includes(value)}
+            onPick={(value) =>
+              setActiveFilters(
+                activeFilters.includes(value) ? activeFilters.filter((active) => active !== value) : [...activeFilters, value],
               )
-            })}
-          </div>
-          {people && <p className="text-sm text-muted-foreground lg:ml-auto">{visiblePeople.length} shown</p>}
+            }
+          />
+          {activeFilters.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveFilters([])}
+              className="h-10 rounded-xl px-3 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+              Clear
+            </button>
+          )}
+          {people && <p className="ml-auto text-sm text-muted-foreground tabular-nums">{visiblePeople.length} shown</p>}
         </div>
       </div>
 
@@ -249,22 +274,31 @@ export default function PeoplePage() {
   )
 }
 
-function SuggestionBanner({ suggestedPeople, onDraft }: { suggestedPeople: RankedPerson[]; onDraft: () => void }) {
+function SuggestionBanner({
+  suggestedPeople,
+  onDraft,
+}: {
+  suggestedPeople: RankedPerson[]
+  onDraft: () => void
+}) {
+  const names = suggestedPeople.map((person) => person.full_name)
   return (
     <div className="flex flex-col gap-4 rounded-2xl border bg-[linear-gradient(110deg,var(--accent),var(--card)_60%)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div className="flex items-center gap-4">
         <div className="hidden -space-x-2 sm:flex">
           {suggestedPeople.slice(0, 4).map((person) => (
-            <span key={person.id} className="rounded-full ring-2 ring-card">
+            <span key={person.id} title={person.full_name} className="rounded-full ring-2 ring-card">
               <PersonPhoto name={person.full_name} src={person.avatar_url} size="small" />
             </span>
           ))}
         </div>
         <div>
           <p className="font-medium">
-            {suggestedPeople.length} {suggestedPeople.length === 1 ? 'founder' : 'founders'} suggested for today
+            {suggestedPeople.length} new {suggestedPeople.length === 1 ? 'founder' : 'founders'} for today
           </p>
-          <p className="text-sm text-muted-foreground">Your best matches you have not emailed yet, at most two per startup.</p>
+          <p className="text-sm text-muted-foreground" title={names.join(', ')}>
+            Best matches you haven't written to yet.
+          </p>
         </div>
       </div>
       <button type="button" onClick={onDraft} className={appPrimaryButton}>
@@ -311,8 +345,8 @@ function PeopleTable({
   const hasRoomForTable = useMediaQuery('(min-width: 768px)')
   if (hasRoomForTable) {
     return (
-      <div className="overflow-hidden rounded-2xl border bg-card">
-        <table className="w-full text-left text-sm">
+      <div className="overflow-x-auto rounded-2xl border bg-card">
+        <table className="w-full min-w-[46rem] text-left text-sm">
           <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
             <tr>
               <th className="w-12 px-4 py-3">
@@ -321,9 +355,9 @@ function PeopleTable({
               <th className="w-14 px-2 py-3 font-medium">Rank</th>
               <th className="px-3 py-3 font-medium">Person</th>
               <th className="px-3 py-3 font-medium">Startup</th>
-              <th className="hidden px-3 py-3 font-medium xl:table-cell">University</th>
+              <th className="hidden px-3 py-3 font-medium 2xl:table-cell">University</th>
               <th className="px-3 py-3 font-medium">Why you match</th>
-              <th className="hidden px-3 py-3 font-medium lg:table-cell">Email</th>
+              <th className="px-3 py-3 pr-5 font-medium">Email</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -346,7 +380,7 @@ function PeopleTable({
                     />
                   </td>
                   <td className="px-2 py-3 text-muted-foreground tabular-nums">{person.rank}</td>
-                  <td className="px-3 py-3">
+                  <td className="max-w-56 px-3 py-3">
                     <div className="flex items-center gap-3">
                       <PersonPhoto name={person.full_name} src={person.avatar_url} size="small" />
                       <div className="min-w-0">
@@ -362,7 +396,7 @@ function PeopleTable({
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 py-3">
+                  <td className="max-w-48 px-3 py-3">
                     <div className="flex items-center gap-2">
                       <StartupLogo name={person.startup_name} src={person.logo_url} />
                       <div className="min-w-0">
@@ -371,14 +405,14 @@ function PeopleTable({
                       </div>
                     </div>
                   </td>
-                  <td className="hidden max-w-48 truncate px-3 py-3 text-muted-foreground xl:table-cell">
-                    {person.university ?? '–'}
+                  <td className="hidden max-w-48 truncate px-3 py-3 text-muted-foreground 2xl:table-cell">
+                    {person.university ? shortSchoolName(person.university) : '–'}
                   </td>
                   <td className="px-3 py-3">
                     <ReasonChips person={person} />
                   </td>
-                  <td className="hidden px-3 py-3 lg:table-cell">
-                    <EmailBadge confidence={person.email_confidence} />
+                  <td className="px-3 py-3 pr-5">
+                    <EmailBadge confidence={person.email_confidence} isShort />
                   </td>
                 </tr>
               )
@@ -454,7 +488,7 @@ function SelectionBar({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 80, opacity: 0 }}
           transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-          className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-2xl border bg-card p-2 pl-4 shadow-xl lg:left-72"
+          className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-[1.375rem] border bg-card p-2 pl-4 shadow-xl lg:left-72"
         >
           <span className="text-sm">
             <span className="font-medium">{selectedCount}</span> selected
@@ -498,7 +532,7 @@ function DossierView({
     <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <ul
         data-lenis-prevent
-        className="hidden max-h-[calc(100svh-12rem)] flex-col overflow-y-auto rounded-2xl border bg-card lg:sticky lg:top-24 lg:flex"
+        className="hidden max-h-[calc(100svh-7.5rem)] flex-col self-start overflow-y-auto rounded-2xl border bg-card lg:sticky lg:top-24 lg:flex"
       >
         {!people && (
           <li className="p-3">
@@ -522,7 +556,9 @@ function DossierView({
                 <span className="block truncate text-sm font-medium">{person.full_name}</span>
                 <span className="block truncate text-xs text-muted-foreground">
                   {person.reasons[0]
-                    ? REASON_STYLES[person.reasons[0].kind].describe(person.reasons[0].label)
+                    ? REASON_STYLES[person.reasons[0].kind].describe(
+                        person.reasons[0].kind === 'school' ? shortSchoolName(person.reasons[0].label) : person.reasons[0].label,
+                      )
                     : person.startup_name}
                 </span>
               </span>
@@ -619,7 +655,8 @@ function DossierPanel({
                   <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-card text-primary">
                     <Icon className="size-4" />
                   </span>
-                  <div className="min-w-0 text-sm">
+                  {/* Padding puts the first line of text level with the middle of the 32px icon box. */}
+                  <div className="min-w-0 pt-1.5 text-sm">
                     <p className="font-medium">{describe(reason.label)}</p>
                     {evidence && (
                       <p className="mt-0.5 text-muted-foreground">
@@ -689,8 +726,8 @@ function DossierAction({ dossier, onDraft, isDrafting }: { dossier: PersonDossie
   }
   if (dossier.stage) {
     return (
-      <Link to="/pipeline" className={appSecondaryButton}>
-        {STAGE_LABELS[dossier.stage]} · see pipeline
+      <Link to="/tracker" className={appSecondaryButton}>
+        {STAGE_LABELS[dossier.stage]} · see Tracker
       </Link>
     )
   }

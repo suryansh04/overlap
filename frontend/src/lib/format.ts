@@ -21,3 +21,16 @@ export function dateAndTime(isoDate: string) {
 }
 
 export const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length
+
+// The data says "Indian Institute of Technology Delhi"; people say and search for "IIT Delhi".
+export const SHORT_SCHOOL_NAMES: [string, string][] = [
+  ['Indian Institute of Information Technology', 'IIIT'],
+  ['Indian Institute of Technology', 'IIT'],
+  ['Indian Institute of Management', 'IIM'],
+  ['National Institute of Technology', 'NIT'],
+]
+
+const SHORT_SCHOOL_PATTERNS = SHORT_SCHOOL_NAMES.map(([fullName, shortName]) => [new RegExp(`^${fullName},?`, 'i'), shortName] as const)
+
+export const shortSchoolName = (schoolName: string) =>
+  SHORT_SCHOOL_PATTERNS.reduce((shortened, [pattern, shortName]) => shortened.replace(pattern, shortName), schoolName)
