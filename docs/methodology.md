@@ -19,10 +19,10 @@ The flow is: sign in (Google or email) → upload resume → check "What we read
 | Step | Source | Result |
 |---|---|---|
 | Startups | Public yc-oss dataset (YC's directory as JSON) | 165 active YC startups in India |
-| Shortlist | Rules: active, India, 5 to 500 people, batch 2020 or later, tech-heavy (AI, dev tools, B2B SaaS by industry, tags and one-liner); then a manual keep/drop review with a reason per company | 69 startups, 25 hiring |
+| Shortlist | Rules: active, India, 5 to 500 people, batch 2020 or later, tech-heavy (AI, dev tools, B2B SaaS by industry, tags and one-liner); then a manual keep/drop review with a reason per company | 69 startups, 25 hiring (66 still have founders in the app) |
 | Funded startups | A research sheet of recently funded Indian startups, cut to the 12 most credible: a named round, a news report (TechCrunch, Inc42, YourStory) or the company's own announcement, an India base and named founders. Every link was opened before import. | 12 startups, 16 founders (11 and 15 after removing founders with no work email) |
-| Founders | Each company's YC page (allowed by YC's robots.txt; founders are in the page's JSON) | 135 YC founders, 117 with a bio (129 kept after removing those with no work email) |
-| Extra pages | YC launch posts (28), Hacker News (4), web search results about the founder (279), company About pages for thin profiles (5, Firecrawl) | 385 source pages, each stored with its text |
+| Founders | Each company's YC page (allowed by YC's robots.txt; founders are in the page's JSON) | 135 YC founders, plus Nimit Mehra (step 6 below); 129 kept after removing those with no work email, 115 of them with a bio |
+| Extra pages | YC launch posts (28), Hacker News (4), web search results about the founder (320), company About pages for thin profiles (11, Firecrawl) | 441 sources in all (with the YC pages and funding news), each stored with its text |
 | Facts | Open-weight model extracts schools, employers and skills with a quote; code keeps only quotes found in the page | 128 of 144 founders with facts: 98 educations, 158 jobs, 494 skills |
 
 I did not scrape LinkedIn (its terms forbid it); the LinkedIn URL from YC is stored as a link only. Names are normalised so both sides speak the same language: "IIT Bombay" becomes "Indian Institute of Technology Bombay", "AI" becomes "Artificial Intelligence", and C++, C# and C stay three different skills.
@@ -31,21 +31,21 @@ I did not scrape LinkedIn (its terms forbid it); the LinkedIn URL from YC is sto
 
 For each founder, stop at the first good answer:
 
-1. **Published:** an address at the company's domain printed on a page about them that clearly belongs to them (not hello@ or team@). 10 found.
+1. **Published:** an address at the company's domain printed on a page about them that clearly belongs to them (not hello@ or team@). 11 found.
 2. **GitHub commits:** a founder's public commits carry the email they commit with; one at the company's domain is theirs. Free, and it found 6, including two where the pattern guess was wrong.
-3. **Domain check:** does the domain receive email at all (MX record)? 66 of 67 domains do. Websites that are an app-store or social page are not used as a domain, and one startup that moved domain was updated.
-4. **Catch-all check:** one made-up address per domain goes to the verifier. If the server accepts it, it accepts everything, so checks prove nothing there. 40 of 66 domains are catch-all; their founders get the most common pattern as an "unconfirmed" address and no more checks are spent.
+3. **Domain check:** does the domain receive email at all (MX record)? 76 of the 77 domains do. Websites that are an app-store or social page are not used as a domain, and one startup that moved domain was updated.
+4. **Catch-all check:** one made-up address per domain goes to the verifier. If the server accepts it, it accepts everything, so checks prove nothing there. 46 of those 76 domains are catch-all; their founders get the most common pattern as an "unconfirmed" address and no more checks are spent.
 5. **Pattern guesses**, most common first (first@, first.last@, flast@, …, plus both parts of two-word first names such as "Sri Teja"), checked with MyEmailVerifier until the first "valid". The free plan allows 100 checks a day, so I verified a sample, richest profiles first.
 6. **SignalHire, by hand, for the founders still left:** I looked up the 13 founders with no address. Only work addresses were loaded, each checked with the verifier first (4 valid; 2 could not be proven and are shown as unconfirmed). Personal Gmail or Yahoo addresses were left out, because the app shows every founder's address to its users. SignalHire also showed a third Zeo Route Planner co-founder, Nimit Mehra (listed on YC's page), who was added.
 7. **Removed:** the 8 founders still without a work email (6 had only a personal address, 2 had none; RecordBook has no website and SpadeWorks' domain is gone) were deleted, so every founder in the app can be emailed.
 
 | Result | Founders |
 |---|---|
-| Verified (valid, published, GitHub or a checked SignalHire address) | 63 |
+| Verified: 11 published, 6 GitHub, 42 pattern guesses proved by the verifier, 4 SignalHire | 63 |
 | Unconfirmed (catch-all domain, or found but not provable) | 81 |
 | None (these 8 founders were removed, so every founder shown can be emailed) | 0 |
 
-124 verifier checks were used: 38 valid, 73 invalid, 13 unknown (an "unknown" is checked again on the next run). The app shows the confidence next to every address, so the user knows which emails are proven. I did not check addresses over SMTP myself: most networks block port 25, and it looks like abuse to mail servers.
+142 verifier checks were used on pattern guesses: 42 valid, 87 invalid, 13 unknown (an "unknown" is checked again on the next run). 44 of the invalid ones were for the 8 removed founders. The app shows the confidence next to every address, so the user knows which emails are proven. I did not check addresses over SMTP myself: most networks block port 25, and it looks like abuse to mail servers.
 
 ## Matching and personalisation
 
@@ -91,8 +91,8 @@ Free-tier limits set the speed instead of the price: 100 verifier checks a day m
 
 ## Limitations and trade-offs
 
-- **Mostly YC.** Clean, public and legal data. 12 recently funded startups from news were added by hand; a regular feed of funding news is the next step.
-- **Thin profiles.** About 1 in 8 founders has no bio, and a few have no facts at all; they still rank on interests, city and hiring.
+- **Mostly YC.** Clean, public and legal data. 12 recently funded startups from news were added by hand (11 remain after the removals); a regular feed of funding news is the next step.
+- **Thin profiles.** 29 of 144 founders have no bio (funding news gives none for its 15 founders), and 16 have no facts at all; they still rank on interests, city and hiring.
 - **Unconfirmed emails.** 81 founders have an address no check can prove (mostly catch-all domains). The app labels them clearly instead of pretending.
 - **Points, not meaning.** Ranking counts shared facts; it does not see that "payments" and "fintech" are related.
 - **Demo sending.** Emails come from a shared demo address (through Brevo) and go only to the user. Sending from the user's own Gmail was designed (Google sign-in with send permission) but cut for time (DECISION D-14).

@@ -79,9 +79,9 @@ Also: 10 suggested founders (your best matches you have not written to, at most 
 
 | Founder data | |
 | --- | --- |
-| Startups | 77: 66 from YC and 11 recently funded |
+| Startups | 77 with founders in the app: 66 of the 69 YC picks and 11 of the 12 recently funded ones |
 | Founders | 144, all with an email, and 128 with schools, employers or skills quoted from a source |
-| Emails | 63 verified, 81 unconfirmed (no check can prove the address). 8 founders with no work email were removed |
+| Emails | 63 verified (11 published, 6 from GitHub, 42 proved by the verifier, 4 from SignalHire) and 81 unconfirmed (no check can prove the address). 8 founders with no work email were removed |
 
 ## Tech stack
 

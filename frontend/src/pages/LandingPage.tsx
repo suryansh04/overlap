@@ -617,7 +617,7 @@ function DataSection({ stats, isServerWaking }: { stats: DatabaseStats | null; i
         <DataPanel
           tag="Emails"
           title="How we find emails"
-          text="We use addresses founders published, check that the company domain receives mail, then test common patterns with a verifier. An address we could not confirm is always labelled unconfirmed."
+          text="We use addresses founders published or used in public GitHub commits, check that the company domain receives mail, then test common patterns with a verifier. An address we could not confirm is always labelled unconfirmed."
           image={EMAIL_PANEL_IMAGE}
           imageFirst
         >
@@ -733,7 +733,7 @@ function EmailConfidenceBar({ stats }: { stats: DatabaseStats | null }) {
     { label: 'verified', count: stats.verified_emails, color: 'bg-sky' },
     { label: 'unconfirmed', count: stats.best_guess_emails, color: 'bg-sky/30' },
     { label: 'not found', count: notFound, color: 'bg-ink/15' },
-  ]
+  ].filter((part) => part.count > 0)
   return (
     <div>
       <div className="flex h-2.5 gap-1 overflow-hidden rounded-full">
