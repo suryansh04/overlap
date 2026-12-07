@@ -21,7 +21,12 @@ MAX_ANSWER_CHARS = 200
 MAX_TEMPLATE_CHARS = 1500
 
 # The startup data spells cities the current way ("Bengaluru, KA, India"), so old names would never match.
-CURRENT_CITY_NAMES = {"bangalore": "Bengaluru", "gurgaon": "Gurugram", "bombay": "Mumbai", "madras": "Chennai", "calcutta": "Kolkata"}
+# Startups in "New Delhi" are also in "Delhi", but not the other way round (whole words), so New Delhi is saved as Delhi.
+CURRENT_CITY_NAMES = {
+    "bangalore": "Bengaluru", "gurgaon": "Gurugram", "bombay": "Mumbai", "madras": "Chennai", "calcutta": "Kolkata",
+    "new delhi": "Delhi", "cochin": "Kochi", "mysore": "Mysuru", "trivandrum": "Thiruvananthapuram", "baroda": "Vadodara",
+    "allahabad": "Prayagraj", "pondicherry": "Puducherry", "mangalore": "Mangaluru",
+}
 # The ranking only understands these role names.
 KNOWN_TARGET_ROLES = {"engineering", "data", "product", "design", "business", "growth"}
 

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, FileText, LoaderCircle, Plus, UploadCloud
 import { Link, useNavigate } from 'react-router'
 
 import { inkPillButton, textFieldClass, Wordmark } from '@/components/brand'
+import { forgetSavedAnswers } from '@/hooks/use-api-data'
 import { useProfile, type FactKind, type Profile, type ProfileFact } from '@/hooks/use-profile'
 import { fetchFromApi } from '@/lib/api'
 import { useAuthSession } from '@/lib/auth-session'
@@ -34,13 +35,36 @@ const ROLE_OPTIONS = [
 const POPULAR_INTERESTS = ['Fintech', 'AI', 'SaaS', 'B2B', 'Education', 'Healthcare', 'Consumer', 'Marketplace', 'Payments', 'E-commerce', 'Insurance', 'Crypto / Web3', 'Recruiting', 'Productivity']
 // Startup hubs first: they show before anything is typed.
 const KNOWN_CITIES = [
-  'Bengaluru', 'Delhi', 'Gurugram', 'Mumbai', 'Hyderabad', 'Pune', 'Noida', 'Chennai', 'Kolkata', 'Ahmedabad',
-  'Jaipur', 'Chandigarh', 'Kochi', 'Indore', 'Lucknow', 'Bhopal', 'Coimbatore', 'Thiruvananthapuram', 'Nagpur',
-  'Surat', 'Vadodara', 'Patna', 'Bhubaneswar', 'Guwahati', 'Dehradun', 'Mysuru', 'Visakhapatnam', 'Kanpur',
-  'Ranchi', 'Goa', 'Vijayawada', 'Mangaluru', 'Nashik', 'Raipur', 'Ludhiana', 'Agra', 'Varanasi', 'Prayagraj',
-  'Jodhpur', 'Udaipur', 'Srinagar', 'Jammu', 'Amritsar', 'Madurai', 'Tiruchirappalli', 'Hubballi', 'Belagavi',
-  'San Francisco', 'New York', 'London', 'Singapore', 'Dubai',
+  'Bengaluru', 'Delhi', 'New Delhi', 'Gurugram', 'Mumbai', 'Hyderabad', 'Pune', 'Noida', 'Chennai', 'Kolkata',
+  'Ahmedabad', 'Jaipur', 'Chandigarh', 'Kochi', 'Indore', 'Lucknow', 'Bhopal', 'Coimbatore', 'Thiruvananthapuram',
+  'Nagpur', 'Surat', 'Vadodara', 'Patna', 'Bhubaneswar', 'Guwahati', 'Dehradun', 'Mysuru', 'Visakhapatnam',
+  'Kanpur', 'Ranchi', 'Goa', 'Vijayawada', 'Mangaluru', 'Nashik', 'Raipur', 'Ludhiana', 'Agra', 'Varanasi',
+  'Prayagraj', 'Jodhpur', 'Udaipur', 'Srinagar', 'Jammu', 'Amritsar', 'Madurai', 'Tiruchirappalli', 'Hubballi',
+  'Belagavi', 'Ghaziabad', 'Faridabad', 'Navi Mumbai', 'Thane', 'Gandhinagar', 'Rajkot', 'Mohali', 'Panchkula',
+  'Shimla', 'Jalandhar', 'Kozhikode', 'Thrissur', 'Vellore', 'Salem', 'Tirupati', 'Warangal', 'Guntur', 'Nellore',
+  'Aurangabad', 'Kolhapur', 'Solapur', 'Jabalpur', 'Gwalior', 'Ujjain', 'Meerut', 'Aligarh', 'Bareilly',
+  'Gorakhpur', 'Dhanbad', 'Jamshedpur', 'Cuttack', 'Siliguri', 'Shillong', 'Imphal', 'Puducherry', 'Manipal',
+  'Kharagpur', 'Roorkee', 'Ajmer', 'Bikaner', 'Kota', 'Jhansi', 'Bhilai', 'Durgapur', 'Asansol', 'Hisar',
+  'San Francisco', 'New York', 'Seattle', 'Austin', 'Toronto', 'London', 'Berlin', 'Singapore', 'Dubai',
+  'Abu Dhabi', 'Sydney',
 ]
+// Older or other names people type, so "Bangalore" finds Bengaluru and "Delhi" also finds New Delhi.
+const OTHER_CITY_NAMES: Record<string, string[]> = {
+  Bengaluru: ['bangalore'],
+  Mumbai: ['bombay'],
+  Gurugram: ['gurgaon'],
+  Chennai: ['madras'],
+  Kolkata: ['calcutta'],
+  Kochi: ['cochin'],
+  Mysuru: ['mysore'],
+  Thiruvananthapuram: ['trivandrum'],
+  Vadodara: ['baroda'],
+  Prayagraj: ['allahabad'],
+  Puducherry: ['pondicherry'],
+  Mangaluru: ['mangalore'],
+  Delhi: ['ncr'],
+}
+const cityNames = (city: string) => [city.toLowerCase(), ...(OTHER_CITY_NAMES[city] ?? [])]
 const CITIES_SHOWN = 6
 
 const secondaryButtonClass =
@@ -173,7 +197,7 @@ function StepButtons({ onBack, children }: { onBack: () => void; children: React
 }
 
 // Shown one after another while the resume is read, so the wait feels like progress.
-const READING_MESSAGES = ['Reading your resume…', 'Finding your schools…', 'Finding your jobs…', 'Finding your skills…']
+const READING_MESSAGES = ['Reading your resume…', 'Finding your schools…', 'Finding where you have worked…', 'Finding your skills…']
 const READING_MESSAGE_MS = 3000
 
 function ResumeStep({
@@ -330,7 +354,10 @@ function FactsStep({
         return fetchFromApi<Profile>('/profile').catch(() => null)
       })
       changesWaiting.current -= 1
-      if (changesWaiting.current === 0 && serverProfile) onProfileChange(serverProfile)
+      if (changesWaiting.current === 0 && serverProfile) {
+        onProfileChange(serverProfile)
+        forgetSavedAnswers('/people', '/dashboard')
+      }
     })
   }
 
@@ -658,6 +685,8 @@ function QuestionsStep({
         body: { full_name: fullName.trim(), grew_up: grewUp, city: livesIn, target_roles: pickedRoles, interests: pickedInterests },
       })
       onProfileChange(savedProfile)
+      // A new profile re-ranks every founder, so the old People and dashboard copies are out of date.
+      forgetSavedAnswers('/people', '/dashboard')
       navigate(PAGE_AFTER_ONBOARDING)
     } catch (error) {
       setSaveError((error as Error).message)
@@ -737,11 +766,13 @@ function CityField({
   const [isListOpen, setIsListOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
   const searchText = value.trim().toLowerCase()
-  const matchingCities = KNOWN_CITIES.filter((city) => city.toLowerCase().includes(searchText))
-    .sort((first, second) => Number(!first.toLowerCase().startsWith(searchText)) - Number(!second.toLowerCase().startsWith(searchText)))
+  const startsWithSearch = (city: string) => cityNames(city).some((name) => name.startsWith(searchText))
+  const matchingCities = KNOWN_CITIES.filter((city) => cityNames(city).some((name) => name.includes(searchText)))
+    .sort((first, second) => Number(!startsWithSearch(first)) - Number(!startsWithSearch(second)))
     .slice(0, CITIES_SHOWN)
-  const isExactCity = matchingCities.some((city) => city.toLowerCase() === searchText)
-  const showList = isListOpen && matchingCities.length > 0 && !isExactCity
+  // Typing "delhi" still offers New Delhi; the list only steps aside once the one city left is picked.
+  const isOnlyCityPicked = matchingCities.length === 1 && matchingCities[0].toLowerCase() === searchText
+  const showList = isListOpen && matchingCities.length > 0 && !isOnlyCityPicked
   const listId = `${id}-cities`
 
   function pickCity(city: string) {
