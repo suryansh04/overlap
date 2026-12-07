@@ -10,9 +10,6 @@ import { supabase } from '@/lib/supabase'
 const AUTH_IMAGE = '/images/auth-paper-plane.webp'
 const MIN_PASSWORD_LENGTH = 8
 const FIRST_APP_PAGE = '/dashboard'
-// Signing in with Google also lets Overlap send email from the user's Gmail. The server only ever sends to
-// the user's own address, so no founder gets a real email.
-const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
 
 const AUTH_PAGE_TEXT = {
   'sign-up': {
@@ -125,9 +122,6 @@ function AuthForm({ mode }: { mode: AuthMode }) {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        scopes: GMAIL_SEND_SCOPE,
-        // "offline" and "consent" make Google hand over a long-lasting key, so we can send later too.
-        queryParams: { access_type: 'offline', prompt: 'consent' },
         redirectTo: `${window.location.origin}${FIRST_APP_PAGE}`,
       },
     })
@@ -169,7 +163,6 @@ function AuthForm({ mode }: { mode: AuthMode }) {
           <GoogleLogo />
           Continue with Google
         </button>
-        <p className="mt-2 text-center text-xs text-ink/50">Also lets you send emails from your own Gmail, to yourself.</p>
       </motion.div>
 
       <motion.div variants={formItemVariants} className="my-6 flex items-center gap-4 text-xs text-ink/40">

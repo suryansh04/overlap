@@ -20,7 +20,7 @@ Success means:
 | D1 | Startups: Indian YC companies only. Shortlist = rules + user's manual keep/drop (option C). |
 | D2 | Shortlist rules: status Active; region India; team size 5 to 500; batch year 2020 or later; tech-heavy (AI, dev tools, B2B SaaS) by industry/tags/one-liner keywords. Current result: 69 companies, 25 hiring. |
 | D3 | Users: multi-user with Supabase Auth (plan B). |
-| D4 | Sending (DECISION D-13): "Continue with Google" signs in and asks for Gmail send permission, so Google users send from their own Gmail. Email + password users get the demo sender. Either way the recipient is forced to the signed-in user's own email. |
+| D4 | Sending (DECISION D-13; Gmail part cut in D-14, so everyone uses the demo sender): "Continue with Google" signs in and asks for Gmail send permission, so Google users send from their own Gmail. Email + password users get the demo sender. Either way the recipient is forced to the signed-in user's own email. |
 | D5 | Screens: Landing, Onboarding, People (table + dossier), Messages, Pipeline, Dashboard. **No Meetings calendar**; a meeting date field on the pipeline card instead. |
 | D6 | Hosting: Vercel (frontend), Render free (FastAPI, one service), Supabase (Postgres + Auth), UptimeRobot pings `/health` every 5 minutes. |
 | D7 | LLM: open-source Llama model on Groq free tier; OpenRouter (free models) as fallback. Keys only in env vars. |

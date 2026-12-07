@@ -229,7 +229,7 @@ Copy this block for a new decision. Put the newest decision at the bottom. Do no
 ## D-13: How do users sign in, and how does Gmail sending work?
 
 - **Date:** 2026-12-07
-- **Status:** Accepted
+- **Status:** Gmail part replaced by D-14
 - **Doc section:** Approach
 
 **Options**
@@ -242,3 +242,19 @@ Copy this block for a new decision. Put the newest decision at the bottom. Do no
 **Why:** Anyone can try the real Gmail path with one click, and no one has to be added by hand. The server always sends to the user's own address, so no real founder gets an email. Email and password still work for people who do not want to give Gmail permission.
 
 **Cost of this choice:** Google has not checked our app, so every user sees a "Google hasn't verified this app" screen and must click Advanced, then Continue. Google allows at most 100 users for an app it has not checked.
+
+## D-14: Do we build sending through the user's Gmail?
+
+- **Date:** 2026-12-07
+- **Status:** Accepted (replaces the Gmail part of D-13)
+- **Doc section:** Approach
+
+**Options**
+1. Build the Gmail path from D-13: keep each Google user's refresh token (encrypted) and send through the Gmail API.
+2. Cut it, as the first item of the build plan's "if time runs short" list. Everyone uses the demo sender, and Google sign-in asks only for name and email.
+
+**Choice:** Option 2.
+
+**Why:** The deadline is today, and the People, Messages, Pipeline, Dashboard and Settings screens matter more to the brief. The demo sender already proves the full flow: the email reaches the user's own inbox, and its subject names who it would go to. Asking for Gmail permission without using it would only add Google's "unverified app" warning.
+
+**Cost of this choice:** Emails come from the shared demo Gmail account, not from the user's own address. The Gmail path stays a clear next step: the token storage and the send call are small additions on the server.
