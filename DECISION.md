@@ -68,7 +68,7 @@ The main decisions behind Overlap. Each one gives the question, the options that
 
 **Why:** It costs almost nothing, and the cheapest and most certain sources come first. A made-up address is checked first on each domain: if the server accepts it, the domain accepts every address, so no check can prove anything there and no more checks are spent. Direct SMTP checks fail because most networks block port 25.
 
-**Cost:** On those catch-all domains, the address is the company's most common pattern and is labelled Unconfirmed: 81 of 144 founders.
+**Cost:** On those catch-all domains, the address is the company's most common pattern and is labelled Unconfirmed: 79 of 144 founders. 2 more have a SignalHire address that the verifier could not prove, so 81 in all are Unconfirmed.
 
 ## D-05: Which AI model reads and writes text?
 
