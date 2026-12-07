@@ -1,0 +1,23 @@
+const MINUTE_MS = 60_000
+const HOUR_MS = 60 * MINUTE_MS
+const DAY_MS = 24 * HOUR_MS
+
+// "just now", "5m ago", "3h ago", "2d ago", then a date like "7 Dec".
+export function timeAgo(isoDate: string) {
+  const elapsedMs = Date.now() - new Date(isoDate).getTime()
+  if (elapsedMs < MINUTE_MS) return 'just now'
+  if (elapsedMs < HOUR_MS) return `${Math.floor(elapsedMs / MINUTE_MS)}m ago`
+  if (elapsedMs < DAY_MS) return `${Math.floor(elapsedMs / HOUR_MS)}h ago`
+  if (elapsedMs < 7 * DAY_MS) return `${Math.floor(elapsedMs / DAY_MS)}d ago`
+  return shortDate(isoDate)
+}
+
+export function shortDate(isoDate: string) {
+  return new Date(isoDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+}
+
+export function dateAndTime(isoDate: string) {
+  return new Date(isoDate).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+}
+
+export const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length

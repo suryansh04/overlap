@@ -87,6 +87,17 @@ def edit_draft(message_id: int, edit: DraftEdit, user=Depends(current_user), db=
     return users_draft(db, user["id"], message_id)
 
 
+@router.delete("/{message_id}")
+def delete_draft(message_id: int, user=Depends(current_user), db=Depends(get_db)):
+    draft = unsent_draft(db, user["id"], message_id)
+    db.execute(text("delete from messages where id = :id"), {"id": message_id})
+    # A conversation with nothing sent yet goes too, so the founder shows as not contacted again.
+    db.execute(text("""
+        delete from threads where id = :thread_id and stage = 'drafted'
+          and not exists (select 1 from messages where thread_id = :thread_id)"""), {"thread_id": draft["thread_id"]})
+    return all_drafts(db, user["id"], "draft")
+
+
 @router.post("/{message_id}/regenerate")
 def regenerate_draft(message_id: int, user=Depends(current_user), db=Depends(get_db)):
     draft = unsent_draft(db, user["id"], message_id)

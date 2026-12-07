@@ -14,9 +14,10 @@ const AuthPage = lazy(() => import('@/pages/AuthPage'))
 const LandingPage = lazy(() => import('@/pages/LandingPage'))
 const OnboardingPage = lazy(() => import('@/pages/OnboardingPage'))
 const PeoplePage = lazy(() => import('@/pages/PeoplePage'))
+const MessagesPage = lazy(() => import('@/pages/MessagesPage'))
 
 // App pages that are built; the rest show a placeholder until their step.
-const BUILT_APP_PAGES: Record<string, ComponentType> = { '/people': PeoplePage }
+const BUILT_APP_PAGES: Record<string, ComponentType> = { '/people': PeoplePage, '/messages': MessagesPage }
 
 export default function App() {
   return (

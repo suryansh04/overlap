@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react'
+import { motion } from 'motion/react'
 import {
   BadgeCheck,
   Briefcase,
   CircleHelp,
   GraduationCap,
   Heart,
+  Loader2,
   MapPin,
   MailX,
   Rocket,
@@ -37,15 +39,30 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 const PHOTO_SIZES = { small: 'size-9 text-xs', medium: 'size-11 text-sm', large: 'size-20 text-2xl' }
 
 const initialsOf = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('')
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join('')
 
 // Falls back to initials when there is no photo or it fails to load.
-export function PersonPhoto({ name, src, size = 'medium' }: { name: string; src: string | null; size?: keyof typeof PHOTO_SIZES }) {
+export function PersonPhoto({
+  name,
+  src,
+  size = 'medium',
+}: {
+  name: string
+  src: string | null
+  size?: keyof typeof PHOTO_SIZES
+}) {
   const [hasFailed, setHasFailed] = useState(false)
   const sizeClass = PHOTO_SIZES[size]
   if (!src || hasFailed) {
     return (
-      <span className={`grid shrink-0 place-items-center rounded-full bg-accent font-semibold text-accent-foreground ${sizeClass}`}>
+      <span
+        className={`grid shrink-0 place-items-center rounded-full bg-accent font-semibold text-accent-foreground ${sizeClass}`}
+      >
         {initialsOf(name)}
       </span>
     )
@@ -66,13 +83,21 @@ export function StartupLogo({ name, src, className = 'size-6' }: { name: string;
   const [hasFailed, setHasFailed] = useState(false)
   if (!src || hasFailed) {
     return (
-      <span className={`grid shrink-0 place-items-center rounded-md bg-muted text-[10px] font-semibold text-muted-foreground ${className}`}>
+      <span
+        className={`grid shrink-0 place-items-center rounded-md bg-muted text-[10px] font-semibold text-muted-foreground ${className}`}
+      >
         {name.charAt(0).toUpperCase()}
       </span>
     )
   }
   return (
-    <img src={src} alt="" loading="lazy" onError={() => setHasFailed(true)} className={`shrink-0 rounded-md bg-white object-contain ${className}`} />
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      onError={() => setHasFailed(true)}
+      className={`shrink-0 rounded-md bg-white object-contain ${className}`}
+    />
   )
 }
 
@@ -129,7 +154,10 @@ const EMAIL_BADGES: Record<EmailConfidence, { label: string; icon: LucideIcon; c
 export function EmailBadge({ confidence }: { confidence: EmailConfidence | null }) {
   const badge = EMAIL_BADGES[confidence ?? 'none']
   return (
-    <span title={badge.explanation} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${badge.className}`}>
+    <span
+      title={badge.explanation}
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${badge.className}`}
+    >
       <badge.icon className="size-3.5" />
       {badge.label}
     </span>
@@ -150,7 +178,10 @@ export function EmptyState({ icon: Icon, title, children }: { icon: LucideIcon; 
 
 export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
+    >
       <span>{message}</span>
       {onRetry && (
         <button type="button" onClick={onRetry} className="font-medium underline underline-offset-4">
@@ -199,6 +230,64 @@ export function SegmentedControl<Value extends string>({
           {option.label}
         </button>
       ))}
+    </div>
+  )
+}
+
+// A small "are you sure?" box. Escape or a click outside cancels.
+export function ConfirmDialog({
+  isOpen,
+  title,
+  children,
+  confirmLabel,
+  isBusy = false,
+  onConfirm,
+  onCancel,
+}: {
+  isOpen: boolean
+  title: string
+  children: ReactNode
+  confirmLabel: string
+  isBusy?: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  // No closing animation: the page behind can change while it closes, and a half-closed overlay would block clicks.
+  if (!isOpen) return null
+  return (
+    <div
+      className="fixed inset-0 z-50 grid place-items-center p-4"
+      onKeyDown={(event) => event.key === 'Escape' && !isBusy && onCancel()}
+    >
+      <motion.button
+        type="button"
+        aria-label="Cancel"
+        onClick={() => !isBusy && onCancel()}
+        className="absolute inset-0 bg-black/40"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+      />
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.18 }}
+        className="relative w-full max-w-md rounded-2xl border bg-card p-6 text-card-foreground shadow-2xl"
+      >
+        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+        <div className="mt-2 text-sm text-muted-foreground">{children}</div>
+        <div className="mt-6 flex justify-end gap-2">
+          <button type="button" onClick={onCancel} disabled={isBusy} className={appSecondaryButton}>
+            Cancel
+          </button>
+          <button type="button" onClick={onConfirm} disabled={isBusy} autoFocus className={appPrimaryButton}>
+            {isBusy && <Loader2 className="animate-spin" />}
+            {confirmLabel}
+          </button>
+        </div>
+      </motion.div>
     </div>
   )
 }
