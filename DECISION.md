@@ -132,7 +132,7 @@ Copy this block for a new decision. Put the newest decision at the bottom. Do no
 ## D-07: How does the tool send emails?
 
 - **Date:** 2026-12-06
-- **Status:** Accepted
+- **Status:** Replaced by D-13
 - **Doc section:** Approach
 
 **Options**
@@ -209,3 +209,36 @@ Copy this block for a new decision. Put the newest decision at the bottom. Do no
 **Why:** The brief does not ask for meetings. The time goes to data quality and the core flow.
 
 **Cost of this choice:** No calendar view for coffee chats.
+
+## D-12: What do we call the app?
+
+- **Date:** 2026-12-07
+- **Status:** Accepted
+- **Doc section:** Product overview
+
+**Options**
+1. Proofr Outreach: the client's product name.
+2. Overlap: our own short name.
+
+**Choice:** Overlap.
+
+**Why:** Proofr is the company's own product name, so we should not put it on our app. "Overlap" says what the app does: it finds where you overlap with a founder.
+
+**Cost of this choice:** None. The app name appears only in the page title, the logo text and the demo email sender name.
+
+## D-13: How do users sign in, and how does Gmail sending work?
+
+- **Date:** 2026-12-07
+- **Status:** Accepted
+- **Doc section:** Approach
+
+**Options**
+1. Keep D-07: Gmail only for test users that I add by hand.
+2. Google sign-in that also asks for Gmail send permission. Every user sends from their own Gmail, only to their own address. Email and password stay as a backup with the demo sender.
+3. Google sign-in only. No email and password, no demo sender.
+
+**Choice:** Option 2.
+
+**Why:** Anyone can try the real Gmail path with one click, and no one has to be added by hand. The server always sends to the user's own address, so no real founder gets an email. Email and password still work for people who do not want to give Gmail permission.
+
+**Cost of this choice:** Google has not checked our app, so every user sees a "Google hasn't verified this app" screen and must click Advanced, then Continue. Google allows at most 100 users for an app it has not checked.

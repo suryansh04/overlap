@@ -97,12 +97,13 @@ Alembic migrations with raw SQL, run against Supabase:
 - Messages: Drafts / Outbox, editor with evidence panel, regenerate, save, send, send-and-next.
 - Pipeline: kanban Contacted / Replied / Meeting set / Completed; move cards; next step, due date, meeting date.
 - Dashboard: ready to send, emails sent, activity heatmap, shortcuts.
-- Settings: email template, Connect Gmail (owner only, OAuth testing mode, `ALLOW_REAL_SEND=false`).
+- Settings: email template, which sender is in use (Gmail for Google sign-in users, demo otherwise), `ALLOW_REAL_SEND=false`.
 - **You check:** draft → edit → send to yourself → card in Pipeline → heatmap updates.
 
 ## Step 12: deploy
 
-- Render (backend, env vars), Vercel (frontend, env vars), Supabase auth redirect URLs, UptimeRobot on `/health`.
+- Render (backend, env vars), Vercel (frontend, env vars), Supabase auth redirect URLs (also in the Google OAuth client), UptimeRobot on `/health`.
+- Google OAuth app: add a `/privacy` page, put the Vercel homepage and privacy URLs on the Branding page, add the Vercel URL to the client, then Publish app (until then it stays in Testing with test users).
 - **You check:** the full flow on the hosted links, from a fresh account.
 
 ## Step 13: write-ups
@@ -114,7 +115,7 @@ Alembic migrations with raw SQL, run against Supabase:
 
 ## If time runs short (cut in this order)
 
-1. Connect Gmail (keep the demo sender).
+1. Sending through Gmail (keep the demo sender for everyone).
 2. Firecrawl enrichment (YC bios only).
 3. Dashboard heatmap (keep the counts).
 4. Dossier view (keep the table with a side drawer).

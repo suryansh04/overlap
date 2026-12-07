@@ -20,7 +20,7 @@ Success means:
 | D1 | Startups: Indian YC companies only. Shortlist = rules + user's manual keep/drop (option C). |
 | D2 | Shortlist rules: status Active; region India; team size 5 to 500; batch year 2020 or later; tech-heavy (AI, dev tools, B2B SaaS) by industry/tags/one-liner keywords. Current result: 69 companies, 25 hiring. |
 | D3 | Users: multi-user with Supabase Auth (plan B). |
-| D4 | Sending: option C. Default demo sender for everyone (recipient forced to the signed-in user's own email); plus "Connect Gmail" (OAuth, testing mode, owner only). |
+| D4 | Sending (DECISION D-13): "Continue with Google" signs in and asks for Gmail send permission, so Google users send from their own Gmail. Email + password users get the demo sender. Either way the recipient is forced to the signed-in user's own email. |
 | D5 | Screens: Landing, Onboarding, People (table + dossier), Messages, Pipeline, Dashboard. **No Meetings calendar**; a meeting date field on the pipeline card instead. |
 | D6 | Hosting: Vercel (frontend), Render free (FastAPI, one service), Supabase (Postgres + Auth), UptimeRobot pings `/health` every 5 minutes. |
 | D7 | LLM: open-source Llama model on Groq free tier; OpenRouter (free models) as fallback. Keys only in env vars. |
@@ -42,11 +42,11 @@ React app (Vercel) --Supabase JS--> Supabase Auth (JWT)
       | Bearer JWT
       v
 FastAPI (Render) -- verifies JWT (Supabase JWKS / secret)
-   /health  /profile  /people  /people/{id}  /drafts  /send  /pipeline  /dashboard  /gmail
+   /health  /profile  /people  /people/{id}  /drafts  /send  /pipeline  /dashboard  /gmail-token
       |
       +-- Supabase Postgres (RLS on user tables)
       +-- Groq (Llama) / OpenRouter fallback
-      +-- SMTP demo sender / Gmail API (owner)
+      +-- SMTP demo sender / Gmail API (Google sign-in users)
 
 Offline CLI (owner):
   sync (yc-oss) -> shortlist (rules + keep/drop CSV) -> scrape (YC pages) -> enrich (Firecrawl, thin only)
@@ -128,20 +128,20 @@ Cost per 1,000 founders (about 3,000 checks): free tier $0 (about 30 days); paid
 
 ## 9. Sending
 
-- **Demo sender (default):** SMTP (Gmail app password of a project account) or Resend free tier. `sent_to` is always the signed-in user's auth email; subject prefixed `[Demo → founder@domain]`; body footer states the real intended recipient. Server-side enforced; the client cannot override.
-- **Gmail (owner):** OAuth in testing mode; refresh token encrypted (Fernet key in env); sends as the user; a server-side allow-list still blocks real founder addresses during the assignment (`ALLOW_REAL_SEND=false`).
+- **Demo sender (email + password users):** SMTP (Gmail app password of a project account) or Resend free tier. `sent_to` is always the signed-in user's auth email; subject prefixed `[Demo → founder@domain]`; body footer states the real intended recipient. Server-side enforced; the client cannot override.
+- **Gmail (Google sign-in users):** Supabase Google sign-in asks for the `gmail.send` scope with offline access. Right after sign-in the frontend posts the provider refresh token to `/gmail-token`; the server stores it encrypted (Fernet key in env). Sends from the user's Gmail to the user's own address only, with the same subject prefix and footer as the demo sender (`ALLOW_REAL_SEND=false`). The Google OAuth app is "In production" but not verified, so users see Google's unverified-app screen; limit 100 users.
 - Sending moves the thread to `contacted` and logs `sent`.
 
 ## 10. Screens
 
 - **Landing:** dithered pixel-art sky hero (generated image), serif headline with one italic word, Inter body, "Get started" CTA; sections: how it works (3 steps), the data (69 startups, how sourced), footer. Shows "waking server" state if `/health` is slow.
-- **Auth:** Supabase email + password sign up / sign in.
+- **Auth:** Supabase "Continue with Google" (also grants Gmail send) or email + password, on split-screen sign in / sign up pages.
 - **Onboarding (stepper):** upload resume → "What we read" panel (editable facts) → questions (city grown up in, target roles, interests) → done.
 - **Dashboard:** ready-to-send drafts, emails sent count, activity heatmap (from `thread_events`), shortcuts (edit template, improve profile).
 - **People:** table (rank, person, role, startup, batch, location, university, connection) with filters and search; checkboxes + "Draft emails"; "N suggested today → Start". Dossier view: list left, profile right (shared facts on top, experience and education timelines, startup card, email confidence badge, LinkedIn link).
 - **Messages:** Drafts / Outbox tabs; editor with subject, body, regenerate, evidence panel beside; Save, Send, Send-and-next.
 - **Pipeline:** kanban Contacted / Replied / Meeting set / Completed with drag or menu to move; card shows next step + due date + meeting date; search and filters.
-- **Settings:** email template, Connect Gmail (owner), sign out.
+- **Settings:** email template, which sender is in use (Gmail or demo), sign out.
 
 Look: Bionis-like clean light app shell, Mapped-like blue accent, Instrument Serif headings + Inter, light and dark themes.
 
