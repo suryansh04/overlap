@@ -371,7 +371,7 @@ function SendingSection() {
         label="Demo sender"
         hint={
           <>
-            Send delivers to <span className="font-medium text-foreground">{session?.user.email}</span>. The subject shows who it
+            Emails you send go to <span className="font-medium text-foreground">{session?.user.email}</span>. The subject shows who it
             would go to in real use.
           </>
         }

@@ -39,7 +39,7 @@ Sending is a demo: every email goes to **your own inbox**, never to a founder.
     <td width="50%" valign="top">
       <img src=".github/assets/messages.png" alt="A draft email next to the facts it uses">
       <h3>Emails built only from facts</h3>
-      The AI writes one paragraph; your intro, ask and sign-off stay your own. Each address is marked Verified or Unconfirmed.
+      The AI writes one paragraph; your intro, ask and sign-off stay your own. Each address is marked Verified or Best guess.
     </td>
   </tr>
   <tr>
@@ -66,7 +66,7 @@ Sending is a demo: every email goes to **your own inbox**, never to a founder.
 
 1. **Collect.** 164 active Indian YC startups from [yc-oss](https://github.com/yc-oss/api), cut to 69 by rules and a review by hand, plus 12 recently funded startups from funding news. LinkedIn is not scraped.
 2. **Extract.** An open-weight AI model lists each founder's schools, employers and skills. Code keeps a fact only if its quote is really in the source page.
-3. **Find emails.** Published addresses first, then public GitHub commits, then common patterns checked with a verifier, and SignalHire by hand for the few left. Unproven addresses are labelled Unconfirmed.
+3. **Find emails.** Published addresses first, then public GitHub commits, then common patterns checked with a verifier, and SignalHire by hand for the few left. Unproven addresses are labelled Best guess.
 4. **Rank.** One SQL function gives points for each shared fact, and shows each point as a reason.
 5. **Write.** The AI writes one paragraph from up to two shared facts, and code rejects invented names, filler and long emails.
 
@@ -74,7 +74,7 @@ Sending is a demo: every email goes to **your own inbox**, never to a founder.
 | --- | --- |
 | Startups | 77 (66 YC, 11 recently funded) |
 | Founders | 144, all with an email; 128 with quoted facts |
-| Emails | 63 verified, 81 unconfirmed |
+| Emails | 63 verified, 81 best guess |
 
 Every important choice and its trade-off is in [DECISION.md](DECISION.md).
 

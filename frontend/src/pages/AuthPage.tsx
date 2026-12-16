@@ -15,7 +15,7 @@ const FIRST_APP_PAGE = '/dashboard'
 const AUTH_PAGE_TEXT = {
   'sign-up': {
     title: 'Create your account',
-    subtitle: 'Free to try. Demo emails only ever go to your own inbox.',
+    subtitle: 'Upload your resume to see who you share the most with.',
     submitLabel: 'Create account',
     busyLabel: 'Creating account…',
     switchQuestion: 'Already have an account?',

@@ -95,7 +95,7 @@ export default function MessagesPage() {
     <div className={appPageClass}>
       <PageHeader
         title="Messages"
-        subtitle="Every email is built from facts you can check. Sending is a demo: it goes to your own inbox."
+        subtitle="Every email is built from facts you can check."
       >
         <SegmentedControl
           label="Folder"

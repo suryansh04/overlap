@@ -18,6 +18,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 
 import { Wordmark } from '@/components/brand'
 import { PageLoading } from '@/components/page-loading'
+import { useProfile } from '@/hooks/use-profile'
 import { useStoredState } from '@/hooks/use-stored-state'
 import { signOut, useAuthSession } from '@/lib/auth-session'
 
@@ -178,7 +179,8 @@ function SidebarContent({
 
 function DemoSafetyCard() {
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border bg-[linear-gradient(347deg,var(--background)_47%,#4d8dff_306%)] p-4">
+    // Hidden on short screens, where it would push the menu into a scroll box.
+    <div className="flex flex-col gap-4 rounded-2xl border bg-[linear-gradient(347deg,var(--background)_47%,#4d8dff_306%)] p-4 [@media(max-height:760px)]:hidden">
       <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
         <ShieldCheck className="size-5" />
       </span>
@@ -219,8 +221,10 @@ function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
 
 function SignedInUser() {
   const { session } = useAuthSession()
+  const { profile } = useProfile()
   const user = session?.user
-  const userName: string = user?.user_metadata.full_name ?? user?.email ?? ''
+  const fullName: string = profile?.full_name || user?.user_metadata.full_name || ''
+  const userName = fullName || user?.email || ''
   const userPhotoUrl: string | undefined = user?.user_metadata.avatar_url
 
   return (
@@ -234,7 +238,7 @@ function SignedInUser() {
       )}
       <div className="hidden min-w-0 flex-col gap-1 md:flex">
         <span className="truncate text-base leading-none font-medium">{userName}</span>
-        <span className="truncate text-sm leading-none text-muted-foreground">{user?.email}</span>
+        {fullName && <span className="truncate text-sm leading-none text-muted-foreground">{user?.email}</span>}
       </div>
     </div>
   )

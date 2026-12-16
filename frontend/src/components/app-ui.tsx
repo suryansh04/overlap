@@ -151,12 +151,12 @@ const EMAIL_BADGES: Record<EmailConfidence, { label: string; shortLabel: string;
       'Proven: the founder published it, used it in public GitHub code, or an email checker confirmed the mail server accepts it.',
   },
   catch_all_guess: {
-    label: 'Unconfirmed email',
-    shortLabel: 'Unconfirmed',
+    label: 'Best guess email',
+    shortLabel: 'Best guess',
     icon: MailWarning,
     className: 'bg-muted text-muted-foreground',
     explanation:
-      "Most likely right, but not proven. It follows the company's usual email pattern or came from a people-search tool, and no check could confirm it, usually because their mail server accepts every address.",
+      "Most likely right, but not proven. It follows the company's usual email pattern or came from a people-search tool. No check can prove it, usually because the company's mail server accepts every address.",
   },
   none: {
     label: 'No email',

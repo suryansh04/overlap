@@ -15,7 +15,8 @@ def current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_toke
     token = credentials.credentials
     try:
         signing_key = supabase_public_keys.get_signing_key_from_jwt(token).key
-        claims = jwt.decode(token, signing_key, algorithms=["ES256"], audience="authenticated")
+        # Leeway, so a server clock a few seconds behind Supabase's does not reject a brand-new token.
+        claims = jwt.decode(token, signing_key, algorithms=["ES256"], audience="authenticated", leeway=30)
     except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Please sign in again.")
 

@@ -132,7 +132,7 @@ const HOW_IT_WORKS_STEPS = [
 ]
 
 const DATA_SOURCES = [
-  { icon: Rocket, name: 'Y Combinator', takes: 'Company pages, launches' },
+  { icon: Rocket, name: 'Y Combinator', takes: 'Pages and launches' },
   { icon: Globe, name: 'Startup websites', takes: 'Team and about pages' },
   { icon: MessagesSquare, name: 'Hacker News', takes: 'Launch threads' },
   { icon: Search, name: 'Web search', takes: 'Interviews and profiles' },
@@ -292,7 +292,7 @@ function HeroSection({ stats }: { stats: DatabaseStats | null }) {
           <StartLink className={inkPillButton} />
         </motion.div>
         <motion.p variants={riseIntoPlace} className="mt-4 text-sm text-balance text-ink/85">
-          Free to try · Demo emails go only to your own inbox
+          Free to try
         </motion.p>
       </motion.div>
     </section>
@@ -581,7 +581,7 @@ function DataSection({ stats, isServerWaking }: { stats: DatabaseStats | null; i
         <DataPanel
           tag="Emails"
           title="How we find emails"
-          text="We use addresses founders published or used in public GitHub commits, check that the company domain receives mail, then test common patterns with a verifier. An address we could not confirm is always labelled unconfirmed."
+          text="We use addresses founders published or used in public GitHub commits, check that the company domain receives mail, then test common patterns with a verifier. An address no check can prove is always labelled best guess."
           image={EMAIL_PANEL_IMAGE}
           imageFirst
         >
@@ -606,7 +606,7 @@ function DatabaseWall({ stats }: { stats: DatabaseStats | null }) {
   return (
     <div className="grid grid-flow-dense grid-cols-2 gap-2 rounded-[1.625rem] bg-white/50 p-2 ring-1 ring-white md:grid-cols-4 lg:grid-cols-6">
       <div className="col-span-2 row-span-2 flex flex-col justify-between rounded-2xl bg-sky p-6 text-white sm:p-8">
-        <span className="text-sm font-medium text-white/80">Researched one by one</span>
+        <span className="text-sm font-medium text-white/80">Each founder researched</span>
         <span>
           <span className="block font-heading text-8xl leading-none sm:text-9xl">{stats?.founders ?? '–'}</span>
           <span className="mt-2 block text-lg">founders of Indian startups</span>
@@ -694,7 +694,7 @@ function EmailConfidenceBar({ stats }: { stats: DatabaseStats | null }) {
   const notFound = stats.founders - stats.verified_emails - stats.best_guess_emails
   const parts = [
     { label: 'verified', count: stats.verified_emails, color: 'bg-sky' },
-    { label: 'unconfirmed', count: stats.best_guess_emails, color: 'bg-sky/30' },
+    { label: 'best guess', count: stats.best_guess_emails, color: 'bg-sky/30' },
     { label: 'not found', count: notFound, color: 'bg-ink/15' },
   ].filter((part) => part.count > 0)
   return (
@@ -762,7 +762,7 @@ function SiteFooter() {
             <Wordmark className="text-ink" />
             <span>© 2026</span>
           </div>
-          <p>Made for job seekers writing to Indian startup founders. Demo emails go only to you.</p>
+          <p>Made for job seekers writing to Indian startup founders.</p>
         </div>
       </div>
     </footer>
