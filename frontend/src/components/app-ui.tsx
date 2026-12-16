@@ -154,7 +154,7 @@ const EMAIL_BADGES: Record<EmailConfidence, { label: string; shortLabel: string;
     label: 'Best guess email',
     shortLabel: 'Best guess',
     icon: MailWarning,
-    className: 'bg-muted text-muted-foreground',
+    className: 'bg-amber-50 text-amber-700',
     explanation:
       "Most likely right, but not proven. It follows the company's usual email pattern or came from a people-search tool. No check can prove it, usually because the company's mail server accepts every address.",
   },

@@ -694,7 +694,7 @@ function EmailConfidenceBar({ stats }: { stats: DatabaseStats | null }) {
   const notFound = stats.founders - stats.verified_emails - stats.best_guess_emails
   const parts = [
     { label: 'verified', count: stats.verified_emails, color: 'bg-sky' },
-    { label: 'best guess', count: stats.best_guess_emails, color: 'bg-sky/30' },
+    { label: 'best guess', count: stats.best_guess_emails, color: 'bg-amber-400' },
     { label: 'not found', count: notFound, color: 'bg-ink/15' },
   ].filter((part) => part.count > 0)
   return (
