@@ -7,6 +7,7 @@ from app.db import engine
 RANKING_WEIGHTS = {
     "school": 30, "same_degree": 10, "employer": 25, "skill": 5, "skill_max": 20,
     "interest": 15, "city": 10, "hiring": 10, "role": 5, "verified_email": 3,
+    "common_skill_percent": 20,
 }
 
 
