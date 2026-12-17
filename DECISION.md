@@ -104,7 +104,7 @@ The main decisions behind Overlap. Each one gives the question, the options that
 
 **Choice:** Option 1, in one SQL function. Vectors (pgvector) are a later step.
 
-**Why:** Points are easy to explain. Each point becomes a reason the user sees, such as "Both studied at IIT Bombay".
+**Why:** Points are easy to explain. Each point becomes a reason the user sees, such as "Both studied at IIT Bombay". A skill shared with more than 1 in 5 founders, such as AI, gets no points, because it says little about a real connection.
 
 **Cost:** It misses matches that use different words for the same thing, such as "payments" and "fintech".
 
